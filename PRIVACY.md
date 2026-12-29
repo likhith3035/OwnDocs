@@ -15,6 +15,7 @@
 
 ## 3. On-Device Processing & Third-Party Libraries
 - Google ML Kit Document Scanner and Text Recognition (Play Services thin models) perform scanning and OCR locally on your device.
+- Google ML Kit Selfie Segmentation (bundled offline model) performs Passport Studio background cutout locally on your device without sending photos to any server.
 - PDF manipulation uses Apache 2.0 PDFBox-Android locally on your device.
 - Android `allowBackup` is disabled (`false`) so sensitive documents are not silently uploaded to cloud device backups.
 

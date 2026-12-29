@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://owndocsbylikhith.vercel.app/sitemap.xml

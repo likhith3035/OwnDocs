@@ -11,3 +11,6 @@ signing.properties
 captures/
 .externalNativeBuild/
 .cxx/
+web/node_modules/
+web/dist/
+web/.vercel/
