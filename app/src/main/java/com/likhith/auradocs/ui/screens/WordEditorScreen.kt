@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
@@ -108,8 +109,11 @@ import com.likhith.auradocs.docx.DocBlockType
 import com.likhith.auradocs.docx.WordDocument
 import com.likhith.auradocs.ui.components.AuraModePill
 import com.likhith.auradocs.ui.components.PAGE_GUTTER
+import com.likhith.auradocs.R
+import com.likhith.auradocs.ui.components.OFFLINE_DOT_GREEN
 import com.likhith.auradocs.ui.components.WHATSAPP_GREEN
 import com.likhith.auradocs.ui.components.WhatsAppIcon
+import com.likhith.auradocs.ui.components.appText
 import java.io.File
 import java.util.UUID
 
@@ -414,11 +418,20 @@ fun WordEditorScreen(
                     )
                     Icon(Icons.Rounded.Edit, contentDescription = "Rename", tint = scheme.onSurfaceVariant, modifier = Modifier.size(13.dp))
                 }
-                Text(
-                    text = "${currentDoc.wordCount()} words · ~${currentDoc.estimatedPages()}p · Auto-saved",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = scheme.onSurfaceVariant,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(
+                        text = "${currentDoc.wordCount()} words · ~${currentDoc.estimatedPages()}p",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = scheme.onSurfaceVariant,
+                    )
+                    Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(OFFLINE_DOT_GREEN))
+                    Text(
+                        text = appText(R.string.status_saved),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = OFFLINE_DOT_GREEN,
+                        fontWeight = FontWeight.Medium,
+                    )
+                }
             }
             IconButton(onClick = { onQuickWhatsApp(currentDoc) }) {
                 WhatsAppIcon(size = 20.dp, tint = WHATSAPP_GREEN)

@@ -116,12 +116,14 @@ import com.likhith.auradocs.pipeline.OcrScript
 import com.likhith.auradocs.pipeline.PortalPreset
 import com.likhith.auradocs.pipeline.PortalPresets
 import com.likhith.auradocs.pipeline.SmartNamer
+import com.likhith.auradocs.R
 import com.likhith.auradocs.ui.components.AuraHairlineCard
 import com.likhith.auradocs.ui.components.AuraModePill
 import com.likhith.auradocs.ui.components.OFFLINE_DOT_GREEN
 import com.likhith.auradocs.ui.components.PAGE_GUTTER
 import com.likhith.auradocs.ui.components.WHATSAPP_GREEN
 import com.likhith.auradocs.ui.components.WhatsAppIcon
+import com.likhith.auradocs.ui.components.appText
 import java.io.File
 import kotlin.math.roundToInt
 
@@ -570,15 +572,24 @@ fun DocumentEditorScreen(
                     )
                     Icon(Icons.Rounded.Edit, contentDescription = "Rename", tint = scheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
                 }
-                Text(
-                    text = buildString {
-                        append(doc.mode.label)
-                        if (doc.folder.isNotBlank()) append(" · ${doc.folder}")
-                        append(" · ${doc.pages.size}p")
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = scheme.onSurfaceVariant,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(
+                        text = buildString {
+                            append(doc.mode.label)
+                            if (doc.folder.isNotBlank()) append(" · ${doc.folder}")
+                            append(" · ${doc.pages.size}p")
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant,
+                    )
+                    Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(OFFLINE_DOT_GREEN))
+                    Text(
+                        text = appText(R.string.status_saved),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = OFFLINE_DOT_GREEN,
+                        fontWeight = FontWeight.Medium,
+                    )
+                }
             }
             // Ultra-clean top bar: WhatsApp direct + Overflow menu (Share & Export live in dedicated bottom bar)
             IconButton(onClick = onQuickWhatsApp) {

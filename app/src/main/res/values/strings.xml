@@ -121,4 +121,13 @@
     <string name="tool_redact_sub">Cover Aadhaar or bank numbers</string>
     <string name="tool_img_pdf">Photos to PDF</string>
     <string name="tool_img_pdf_sub">Join phone photos into one PDF</string>
+
+    <!-- Processing & Safety -->
+    <string name="processing_default">Working on it</string>
+    <string name="processing_hint">Please wait · Stays only on your phone</string>
+    <string name="status_saved">Saved</string>
+    <string name="passport_leave_title">Leave without saving?</string>
+    <string name="passport_leave_msg">You edited this passport photo but have not saved PDF or JPG yet. Leave anyway?</string>
+    <string name="action_leave">Leave</string>
+    <string name="action_stay">Stay</string>
 </resources>

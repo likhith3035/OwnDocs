@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -112,14 +113,17 @@ import com.likhith.auradocs.pipeline.PassportPaper
 import com.likhith.auradocs.pipeline.PassportPhotoSize
 import com.likhith.auradocs.pipeline.PassportSheetLayout
 import com.likhith.auradocs.pipeline.PassportSheetPlan
+import com.likhith.auradocs.R
 import com.likhith.auradocs.ui.components.AuraHairlineCard
 import com.likhith.auradocs.ui.components.AuraModePill
+import com.likhith.auradocs.ui.components.DocumentLaserScanGraphic
 import com.likhith.auradocs.ui.components.FileGlyphKind
 import com.likhith.auradocs.ui.components.MiniFileGlyph
 import com.likhith.auradocs.ui.components.OFFLINE_DOT_GREEN
 import com.likhith.auradocs.ui.components.PAGE_GUTTER
 import com.likhith.auradocs.ui.components.WHATSAPP_GREEN
 import com.likhith.auradocs.ui.components.WhatsAppIcon
+import com.likhith.auradocs.ui.components.appText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -168,6 +172,33 @@ fun PassportStudioScreen(
     var pendingCaptureFile by remember { mutableStateOf<File?>(null) }
     var showTipsDialog by remember { mutableStateOf(false) }
     var showChangeMenu by remember { mutableStateOf(false) }
+    var hasExported by remember { mutableStateOf(false) }
+    var showLeaveDialog by remember { mutableStateOf(false) }
+
+    fun handleBack() {
+        if (sourceBitmap != null && !hasExported) showLeaveDialog = true
+        else onClose()
+    }
+
+    BackHandler(enabled = sourceBitmap != null && !hasExported) {
+        showLeaveDialog = true
+    }
+
+    if (showLeaveDialog) {
+        AlertDialog(
+            onDismissRequest = { showLeaveDialog = false },
+            title = { Text(appText(R.string.passport_leave_title), fontWeight = FontWeight.Bold) },
+            text = { Text(appText(R.string.passport_leave_msg), style = MaterialTheme.typography.bodySmall) },
+            confirmButton = {
+                Button(onClick = { showLeaveDialog = false; onClose() }, shape = RoundedCornerShape(10.dp)) {
+                    Text(appText(R.string.action_leave), fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLeaveDialog = false }) { Text(appText(R.string.action_stay)) }
+            },
+        )
+    }
 
     var activeTab by remember { mutableIntStateOf(0) } // 0 = BG & Retouch, 1 = Sheet (2/4/6/8)
     var controlTab by remember { mutableStateOf(PassportControlTab.ADJUST) }
@@ -339,7 +370,7 @@ fun PassportStudioScreen(
                 .padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onClose) {
+            IconButton(onClick = { handleBack() }) {
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = scheme.onBackground)
             }
             Column(modifier = Modifier.weight(1f)) {
@@ -649,10 +680,21 @@ fun PassportStudioScreen(
                         }
                         if (segmenting) {
                             Box(
-                                modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)),
+                                modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.58f)),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                CircularProgressIndicator(color = OFFLINE_DOT_GREEN)
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    DocumentLaserScanGraphic(modifier = Modifier.size(width = 48.dp, height = 58.dp))
+                                    Text(
+                                        appText(R.string.processing_default),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color.White,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                }
                             }
                         }
                     }
@@ -997,12 +1039,12 @@ fun PassportStudioScreen(
                         Text("Single Portal Upload (Online Forms)", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                             OutlinedButton(
-                                onClick = { buildFinalPortrait()?.let { onExportSingleKb(it, 50, photoSize) } },
+                                onClick = { buildFinalPortrait()?.let { hasExported = true; onExportSingleKb(it, 50, photoSize) } },
                                 shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier.weight(1f),
                             ) { Text("Save ≤ 50 KB", maxLines = 1) }
                             OutlinedButton(
-                                onClick = { buildFinalPortrait()?.let { onExportSingleKb(it, 200, photoSize) } },
+                                onClick = { buildFinalPortrait()?.let { hasExported = true; onExportSingleKb(it, 200, photoSize) } },
                                 shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier.weight(1f),
                             ) { Text("Save ≤ 200 KB", maxLines = 1) }
@@ -1025,7 +1067,7 @@ fun PassportStudioScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 OutlinedButton(
-                    onClick = { buildFinalPortrait()?.let { onShareWhatsApp(it, sheetPlan) } },
+                    onClick = { buildFinalPortrait()?.let { hasExported = true; onShareWhatsApp(it, sheetPlan) } },
                     shape = RoundedCornerShape(12.dp),
                     border = BorderStroke(0.8.dp, scheme.outline.copy(alpha = 0.35f)),
                     modifier = Modifier.heightIn(min = 46.dp),
@@ -1034,7 +1076,7 @@ fun PassportStudioScreen(
                     WhatsAppIcon(tint = WHATSAPP_GREEN, modifier = Modifier.size(19.dp))
                 }
                 OutlinedButton(
-                    onClick = { buildFinalPortrait()?.let { onExportSheetJpg(it, sheetPlan) } },
+                    onClick = { buildFinalPortrait()?.let { hasExported = true; onExportSheetJpg(it, sheetPlan) } },
                     shape = RoundedCornerShape(12.dp),
                     border = BorderStroke(0.8.dp, scheme.outline.copy(alpha = 0.35f)),
                     modifier = Modifier.weight(0.95f).heightIn(min = 46.dp),
@@ -1044,7 +1086,7 @@ fun PassportStudioScreen(
                     Text("JPG (${copyCount}×)", maxLines = 1, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
                 }
                 Button(
-                    onClick = { buildFinalPortrait()?.let { onExportSheetPdf(it, sheetPlan) } },
+                    onClick = { buildFinalPortrait()?.let { hasExported = true; onExportSheetPdf(it, sheetPlan) } },
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MATTE_EMERALD, contentColor = Color.White),
                     modifier = Modifier.weight(1.05f).heightIn(min = 46.dp),

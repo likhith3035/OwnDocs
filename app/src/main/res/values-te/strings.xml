@@ -121,4 +121,13 @@
     <string name="tool_redact_sub">ఆధార్ లేదా బ్యాంక్ నెంబర్లు మూసేయండి</string>
     <string name="tool_img_pdf">ఫోటోలతో PDF చేయండి</string>
     <string name="tool_img_pdf_sub">ఫోటోలన్నింటినీ ఒకే PDF చేయండి</string>
+
+    <!-- Processing & Safety -->
+    <string name="processing_default">పని జరుగుతోంది</string>
+    <string name="processing_hint">దయచేసి వేచి ఉండండి · మీ ఫోన్‌లోనే జరుగుతోంది</string>
+    <string name="status_saved">సేవ్ అయింది</string>
+    <string name="passport_leave_title">సేవ్ చేయకుండా బయటకు వెళ్లాలా?</string>
+    <string name="passport_leave_msg">మీరు ఈ పాస్‌పోర్ట్ ఫోటోను మార్చారు కానీ ఇంకా PDF లేదా JPG సేవ్ చేయలేదు. బయటకు వెళ్లాలా?</string>
+    <string name="action_leave">వెళ్లు</string>
+    <string name="action_stay">ఉండు</string>
 </resources>

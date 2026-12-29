@@ -92,6 +92,7 @@ import com.likhith.auradocs.ui.ThemePreference
 import com.likhith.auradocs.ui.components.AuraFloatingDock
 import com.likhith.auradocs.ui.components.AuraHairlineCard
 import com.likhith.auradocs.ui.components.LocalAppResources
+import com.likhith.auradocs.ui.components.ProcessingOverlay
 import com.likhith.auradocs.ui.components.WHATSAPP_GREEN
 import com.likhith.auradocs.ui.components.WhatsAppDirectDialog
 import com.likhith.auradocs.ui.components.WhatsAppIcon
@@ -244,7 +245,8 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
         ActivityResultContracts.RequestPermission(),
     ) { _ -> }
 
-    LaunchedEffect(state.statusMessage) {
+    LaunchedEffect(state.statusMessage, state.busy) {
+        if (state.busy) return@LaunchedEffect
         val msg = state.statusMessage ?: return@LaunchedEffect
         snackbarHostState.showSnackbar(msg)
         vm.clearStatus()
@@ -1194,9 +1196,7 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
             }
 
             if (state.busy) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
+                ProcessingOverlay(message = state.statusMessage)
             }
         }
     }
