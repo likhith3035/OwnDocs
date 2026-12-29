@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="scan_doc"
+        android:enabled="true"
+        android:icon="@android:drawable/ic_menu_camera"
+        android:shortcutShortLabel="@string/sc_scan_short"
+        android:shortcutLongLabel="@string/sc_scan_long">
+        <intent
+            android:action="owndocs.shortcut.SCAN"
+            android:targetPackage="com.likhith.auradocs"
+            android:targetClass="com.likhith.auradocs.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="passport_photos"
+        android:enabled="true"
+        android:icon="@android:drawable/ic_menu_myplaces"
+        android:shortcutShortLabel="@string/sc_passport_short"
+        android:shortcutLongLabel="@string/sc_passport_long">
+        <intent
+            android:action="owndocs.shortcut.PASSPORT"
+            android:targetPackage="com.likhith.auradocs"
+            android:targetClass="com.likhith.auradocs.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="compress_pdf"
+        android:enabled="true"
+        android:icon="@android:drawable/ic_menu_crop"
+        android:shortcutShortLabel="@string/sc_compress_short"
+        android:shortcutLongLabel="@string/sc_compress_long">
+        <intent
+            android:action="owndocs.shortcut.COMPRESS"
+            android:targetPackage="com.likhith.auradocs"
+            android:targetClass="com.likhith.auradocs.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="whatsapp_direct"
+        android:enabled="true"
+        android:icon="@android:drawable/ic_menu_send"
+        android:shortcutShortLabel="@string/sc_whatsapp_short"
+        android:shortcutLongLabel="@string/sc_whatsapp_long">
+        <intent
+            android:action="owndocs.shortcut.WHATSAPP"
+            android:targetPackage="com.likhith.auradocs"
+            android:targetClass="com.likhith.auradocs.MainActivity" />
+    </shortcut>
+</shortcuts>

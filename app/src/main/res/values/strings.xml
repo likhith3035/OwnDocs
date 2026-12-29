@@ -130,4 +130,50 @@
     <string name="passport_leave_msg">You edited this passport photo but have not saved PDF or JPG yet. Leave anyway?</string>
     <string name="action_leave">Leave</string>
     <string name="action_stay">Stay</string>
+
+    <!-- App Shortcuts -->
+    <string name="sc_scan_short">Scan</string>
+    <string name="sc_scan_long">Scan Document</string>
+    <string name="sc_passport_short">Passport</string>
+    <string name="sc_passport_long">Passport Photos</string>
+    <string name="sc_compress_short">Reduce PDF</string>
+    <string name="sc_compress_long">Reduce PDF Size</string>
+    <string name="sc_whatsapp_short">WhatsApp</string>
+    <string name="sc_whatsapp_long">Send on WhatsApp</string>
+
+    <!-- Editor, Passport, Converter & Vault -->
+    <string name="btn_share">Share</string>
+    <string name="btn_export_pdf">Export PDF</string>
+    <string name="ed_crop">Crop</string>
+    <string name="ed_rotate">Rotate</string>
+    <string name="ed_tune">Light</string>
+    <string name="ed_text">Text</string>
+    <string name="ed_sign">Sign</string>
+    <string name="ed_annotate">Draw</string>
+    <string name="ed_mask">Hide</string>
+    <string name="ed_mark">Mark</string>
+    <string name="ed_pages">Pages</string>
+    <string name="ed_drop">Remove</string>
+    <string name="ed_compare">Compare</string>
+    <string name="ed_done">Done</string>
+    <string name="ps_title">Passport Studio</string>
+    <string name="ps_tab_bg">1. BG &amp; Retouch</string>
+    <string name="ps_tab_sheet">2. Sheet</string>
+    <string name="ps_take_selfie">Take Selfie</string>
+    <string name="ps_gallery">Gallery</string>
+    <string name="ps_background">Background</string>
+    <string name="ps_adjust">Adjust</string>
+    <string name="ps_brush">Erase BG</string>
+    <string name="ps_retouch">Auto Fix</string>
+    <string name="ps_copies">Number of Copies</string>
+    <string name="ps_size_paper">Photo Size &amp; Paper</string>
+    <string name="ps_name_date">Name &amp; Date Strip</string>
+    <string name="conv_title">Change File Type</string>
+    <string name="conv_sub">PDF, Word, Photos &amp; Text — offline</string>
+    <string name="comp_title">Reduce File Size</string>
+    <string name="comp_sub">Make PDF &amp; photos small for online forms</string>
+    <string name="word_read">Read</string>
+    <string name="word_edit">Edit</string>
+    <string name="vault_word_docs">WRITTEN DOCS</string>
+    <string name="vault_merge">Merge</string>
 </resources>

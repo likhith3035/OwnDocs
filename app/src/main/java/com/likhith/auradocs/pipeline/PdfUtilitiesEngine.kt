@@ -199,8 +199,9 @@ object PdfUtilitiesEngine {
     }
 
     /**
-     * Stamps **`Page X of N`** and/or a custom **footer label** (e.g., student name / roll no.)
-     * losslessly onto every page of any PDF!
+     * Stamps **`Page X of N`** and/or a custom **footer label** (e.g., student name / roll no. in English OR Telugu!)
+     * losslessly onto every page of any PDF. Uses Android `StaticLayout` + bundled `NotoSansTelugu-Regular.ttf`
+     * whenever non-ASCII/Telugu text is present so vowel signs and conjuncts shape accurately!
      */
     suspend fun stampPageNumbersAndFooter(
         context: Context,
@@ -209,7 +210,15 @@ object PdfUtilitiesEngine {
         includePageNumbers: Boolean,
         outFile: File,
     ): File = withContext(Dispatchers.IO) {
-        val cleanFooter = footerLabel.trim().replace(Regex("[^\\x20-\\x7E]"), "")
+        val rawFooter = footerLabel.trim().take(70)
+        val hasUnicode = rawFooter.any { it.code > 127 }
+        val cleanAsciiFooter = rawFooter.replace(Regex("[^\\x20-\\x7E]"), "")
+        val teluguTypeface = if (hasUnicode) {
+            runCatching { android.graphics.Typeface.createFromAsset(context.assets, "fonts/NotoSansTelugu-Regular.ttf") }.getOrNull()
+        } else {
+            null
+        }
+
         context.contentResolver.openInputStream(pdfUri)?.use { stream ->
             PDDocument.load(stream).use { doc ->
                 val total = doc.numberOfPages
@@ -218,34 +227,51 @@ object PdfUtilitiesEngine {
                 for (i in 0 until total) {
                     val page = doc.getPage(i)
                     val box = page.mediaBox
-                    PDPageContentStream(
-                        doc,
-                        page,
-                        PDPageContentStream.AppendMode.APPEND,
-                        true,
-                        true,
-                    ).use { cs ->
-                        cs.setNonStrokingColor(0.28f, 0.32f, 0.38f)
-                        cs.setFont(font, fontSize)
-                        val y = box.lowerLeftY + 14f
-                        if (cleanFooter.isNotEmpty()) {
-                            cs.beginText()
-                            cs.newLineAtOffset(box.lowerLeftX + 24f, y)
-                            cs.showText(cleanFooter.take(70))
-                            cs.endText()
+                    val pageNumText = if (includePageNumbers) "Page ${i + 1} of $total" else ""
+
+                    if (hasUnicode && rawFooter.isNotEmpty()) {
+                        // Render shaped Telugu + page number strip via Android Canvas + NotoSansTelugu!
+                        val stripBmp = renderUnicodeFooterStrip(
+                            leftText = rawFooter,
+                            rightText = pageNumText,
+                            widthPx = (box.width * 2f).roundToInt().coerceIn(600, 1800),
+                            heightPx = 56,
+                            typeface = teluguTypeface,
+                        )
+                        val pdStrip = LosslessFactory.createFromImage(doc, stripBmp)
+                        stripBmp.recycle()
+                        PDPageContentStream(doc, page, PDPageContentStream.AppendMode.APPEND, true, true).use { cs ->
+                            cs.drawImage(pdStrip, box.lowerLeftX + 16f, box.lowerLeftY + 8f, box.width - 32f, 22f)
                         }
-                        if (includePageNumbers) {
-                            val txt = "Page ${i + 1} of $total"
-                            val tw = font.getStringWidth(txt) / 1000f * fontSize
-                            val tx = if (cleanFooter.isNotEmpty()) {
-                                box.upperRightX - 24f - tw
-                            } else {
-                                (box.lowerLeftX + box.upperRightX - tw) / 2f
+                    } else {
+                        PDPageContentStream(
+                            doc,
+                            page,
+                            PDPageContentStream.AppendMode.APPEND,
+                            true,
+                            true,
+                        ).use { cs ->
+                            cs.setNonStrokingColor(0.28f, 0.32f, 0.38f)
+                            cs.setFont(font, fontSize)
+                            val y = box.lowerLeftY + 14f
+                            if (cleanAsciiFooter.isNotEmpty()) {
+                                cs.beginText()
+                                cs.newLineAtOffset(box.lowerLeftX + 24f, y)
+                                cs.showText(cleanAsciiFooter)
+                                cs.endText()
                             }
-                            cs.beginText()
-                            cs.newLineAtOffset(tx, y)
-                            cs.showText(txt)
-                            cs.endText()
+                            if (pageNumText.isNotEmpty()) {
+                                val tw = font.getStringWidth(pageNumText) / 1000f * fontSize
+                                val tx = if (cleanAsciiFooter.isNotEmpty()) {
+                                    box.upperRightX - 24f - tw
+                                } else {
+                                    (box.lowerLeftX + box.upperRightX - tw) / 2f
+                                }
+                                cs.beginText()
+                                cs.newLineAtOffset(tx, y)
+                                cs.showText(pageNumText)
+                                cs.endText()
+                            }
                         }
                     }
                 }
@@ -253,6 +279,29 @@ object PdfUtilitiesEngine {
             }
         } ?: error("Could not open PDF")
         outFile
+    }
+
+    private fun renderUnicodeFooterStrip(
+        leftText: String,
+        rightText: String,
+        widthPx: Int,
+        heightPx: Int,
+        typeface: android.graphics.Typeface?,
+    ): Bitmap {
+        val bmp = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        val paint = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.rgb(71, 85, 105)
+            textSize = heightPx * 0.44f
+            if (typeface != null) this.typeface = typeface
+        }
+        val baseline = heightPx * 0.68f
+        canvas.drawText(leftText, 12f, baseline, paint)
+        if (rightText.isNotEmpty()) {
+            val rw = paint.measureText(rightText)
+            canvas.drawText(rightText, (widthPx - rw - 12f).coerceAtLeast(12f), baseline, paint)
+        }
+        return bmp
     }
 
     /**

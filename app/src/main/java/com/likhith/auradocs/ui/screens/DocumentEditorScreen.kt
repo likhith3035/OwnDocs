@@ -843,7 +843,7 @@ fun DocumentEditorScreen(
                                     modifier = Modifier.size(13.dp),
                                 )
                                 Text(
-                                    text = if (compareMode) "Done" else "Compare",
+                                    text = if (compareMode) appText(R.string.ed_done) else appText(R.string.ed_compare),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.SemiBold,
                                     color = if (compareMode) scheme.background else scheme.onBackground,
@@ -1076,17 +1076,17 @@ fun DocumentEditorScreen(
                         .padding(horizontal = 8.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    EditorActionChip(Icons.Rounded.Crop, "Crop") { onOpenCrop(activePage) }
-                    EditorActionChip(Icons.AutoMirrored.Rounded.RotateRight, "Rotate") { onRotate() }
-                    EditorActionChip(Icons.Rounded.Tune, "Tune", activeDot = !activePage.adjustments.isNeutral() || showTunePanel) { showTunePanel = !showTunePanel }
-                    EditorActionChip(Icons.Rounded.TextFields, "Text", activeDot = activePage.textStamps.isNotEmpty()) { onOpenTextStamp(activePage) }
-                    EditorActionChip(Icons.Rounded.Draw, "Sign", activeDot = activePage.stamps.isNotEmpty()) { onOpenSign(activePage) }
-                    EditorActionChip(Icons.Rounded.Brush, "Annotate", activeDot = activePage.markupOverlayPath != null) { onOpenAnnotate(activePage) }
-                    EditorActionChip(Icons.Rounded.VisibilityOff, "Mask", activeDot = activePage.redactions.isNotEmpty()) { onOpenRedact(activePage) }
-                    EditorActionChip(Icons.AutoMirrored.Rounded.BrandingWatermark, "Mark", activeDot = activePage.watermark != null) { onOpenWatermark(activePage) }
-                    EditorActionChip(Icons.Rounded.GridView, "Pages") { onOpenReorder() }
+                    EditorActionChip(Icons.Rounded.Crop, appText(R.string.ed_crop)) { onOpenCrop(activePage) }
+                    EditorActionChip(Icons.AutoMirrored.Rounded.RotateRight, appText(R.string.ed_rotate)) { onRotate() }
+                    EditorActionChip(Icons.Rounded.Tune, appText(R.string.ed_tune), activeDot = !activePage.adjustments.isNeutral() || showTunePanel) { showTunePanel = !showTunePanel }
+                    EditorActionChip(Icons.Rounded.TextFields, appText(R.string.ed_text), activeDot = activePage.textStamps.isNotEmpty()) { onOpenTextStamp(activePage) }
+                    EditorActionChip(Icons.Rounded.Draw, appText(R.string.ed_sign), activeDot = activePage.stamps.isNotEmpty()) { onOpenSign(activePage) }
+                    EditorActionChip(Icons.Rounded.Brush, appText(R.string.ed_annotate), activeDot = activePage.markupOverlayPath != null) { onOpenAnnotate(activePage) }
+                    EditorActionChip(Icons.Rounded.VisibilityOff, appText(R.string.ed_mask), activeDot = activePage.redactions.isNotEmpty()) { onOpenRedact(activePage) }
+                    EditorActionChip(Icons.AutoMirrored.Rounded.BrandingWatermark, appText(R.string.ed_mark), activeDot = activePage.watermark != null) { onOpenWatermark(activePage) }
+                    EditorActionChip(Icons.Rounded.GridView, appText(R.string.ed_pages)) { onOpenReorder() }
                     if (doc.pages.size > 1) {
-                        EditorActionChip(Icons.Rounded.DeleteOutline, "Drop") { onRemovePage() }
+                        EditorActionChip(Icons.Rounded.DeleteOutline, appText(R.string.ed_drop)) { onRemovePage() }
                     }
                 }
             }
@@ -1108,7 +1108,7 @@ fun DocumentEditorScreen(
             ) {
                 Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(18.dp), tint = scheme.onSurface)
                 Spacer(Modifier.width(6.dp))
-                Text("Share", fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
+                Text(appText(R.string.btn_share), fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
             }
             Box(
                 modifier = Modifier
@@ -1122,7 +1122,7 @@ fun DocumentEditorScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.PictureAsPdf, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Export PDF", fontWeight = FontWeight.Bold, color = Color.White)
+                    Text(appText(R.string.btn_export_pdf), fontWeight = FontWeight.Bold, color = Color.White)
                 }
             }
         }

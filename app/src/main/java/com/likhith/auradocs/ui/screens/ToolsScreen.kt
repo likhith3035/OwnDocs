@@ -120,6 +120,7 @@ import com.likhith.auradocs.ui.components.OFFLINE_DOT_GREEN
 import com.likhith.auradocs.ui.components.PAGE_GUTTER
 import com.likhith.auradocs.ui.components.PassportGridMiniGraphic
 import com.likhith.auradocs.ui.components.PrivacyOfflinePill
+import com.likhith.auradocs.ui.components.VoiceSearchIconButton
 import com.likhith.auradocs.ui.components.WHATSAPP_GREEN
 import com.likhith.auradocs.ui.components.WhatsAppIcon
 import com.likhith.auradocs.ui.components.WordStudioMiniGraphic
@@ -157,6 +158,7 @@ fun ToolsScreen(
     onExportNUpPdf: (Uri, Int) -> Unit,
     onConvertDarkSlidesToWhite: (Uri) -> Unit,
     onStampPdfFooter: (Uri, String, Boolean) -> Unit,
+    appLanguage: String = "system",
 ) {
     val scheme = MaterialTheme.colorScheme
     var splitUri by remember { mutableStateOf<Uri?>(null) }
@@ -474,9 +476,15 @@ fun ToolsScreen(
                     placeholder = { Text("Search tools (small, merge, sign, bg, adhar)…") },
                     leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                     trailingIcon = {
-                        if (searchQuery.isNotEmpty()) {
-                            IconButton(onClick = { searchQuery = "" }) {
-                                Icon(Icons.Rounded.Close, contentDescription = "Clear")
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            VoiceSearchIconButton(
+                                languageTag = appLanguage,
+                                onResult = { searchQuery = it },
+                            )
+                            if (searchQuery.isNotEmpty()) {
+                                IconButton(onClick = { searchQuery = "" }) {
+                                    Icon(Icons.Rounded.Close, contentDescription = "Clear")
+                                }
                             }
                         }
                     },

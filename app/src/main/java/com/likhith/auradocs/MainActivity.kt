@@ -134,17 +134,20 @@ private data class IncomingShare(
 
 class MainActivity : AppCompatActivity() {
     private val pendingShare = MutableStateFlow<IncomingShare?>(null)
+    private val pendingShortcut = MutableStateFlow<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) {
             extractShare(intent)?.let { pendingShare.value = it }
+            intent?.action?.takeIf { it.startsWith("owndocs.shortcut.") }?.let { pendingShortcut.value = it }
         }
         setContent {
             val vm: AuraDocsViewModel = viewModel()
             val state by vm.state.collectAsStateWithLifecycle()
             val share by pendingShare.collectAsStateWithLifecycle()
+            val shortcut by pendingShortcut.collectAsStateWithLifecycle()
 
             LaunchedEffect(share) {
                 val incoming = share ?: return@LaunchedEffect
@@ -155,6 +158,17 @@ class MainActivity : AppCompatActivity() {
                     incoming.textUri != null -> vm.importTextFileToWord(incoming.textUri, incoming.textKind)
                 }
                 pendingShare.value = null
+            }
+
+            LaunchedEffect(shortcut) {
+                val act = shortcut ?: return@LaunchedEffect
+                when (act) {
+                    "owndocs.shortcut.PASSPORT" -> vm.openPassportStudio(null)
+                    "owndocs.shortcut.COMPRESS" -> vm.openCompressionLab(true)
+                    "owndocs.shortcut.SCAN" -> vm.openCameraStudio(true, DocMode.CERTIFICATE)
+                    "owndocs.shortcut.WHATSAPP" -> vm.selectTab(3)
+                }
+                pendingShortcut.value = null
             }
 
             val dark = when (state.themeMode) {
@@ -175,6 +189,7 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         extractShare(intent)?.let { pendingShare.value = it }
+        intent.action?.takeIf { it.startsWith("owndocs.shortcut.") }?.let { pendingShortcut.value = it }
     }
 
     private fun extractShare(intent: Intent?): IncomingShare? {
@@ -1069,6 +1084,7 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
                             onExportNUpPdf = vm::exportNUpPdf,
                             onConvertDarkSlidesToWhite = vm::convertDarkSlidesToWhite,
                             onStampPdfFooter = vm::stampPdfFooter,
+                            appLanguage = state.appLanguage,
                         )
                     }
                     state.selectedTab == 4 -> {

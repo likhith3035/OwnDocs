@@ -397,7 +397,7 @@ fun PassportStudioScreen(
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = scheme.onBackground)
             }
             Column(modifier = Modifier.weight(1f)) {
-                Text("Passport Studio", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = scheme.onBackground)
+                Text(appText(R.string.ps_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = scheme.onBackground)
                 Text(
                     when {
                         segmenting -> "Removing background offline..."
@@ -491,7 +491,7 @@ fun PassportStudioScreen(
                             ) {
                                 Icon(Icons.Rounded.CameraAlt, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Take Selfie", fontWeight = FontWeight.Bold, maxLines = 1)
+                                Text(appText(R.string.ps_take_selfie), fontWeight = FontWeight.Bold, maxLines = 1)
                             }
                             OutlinedButton(
                                 onClick = { galleryPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
@@ -500,7 +500,7 @@ fun PassportStudioScreen(
                             ) {
                                 Icon(Icons.Rounded.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Gallery", maxLines = 1)
+                                Text(appText(R.string.ps_gallery), maxLines = 1)
                             }
                         }
                         Text(
@@ -524,14 +524,14 @@ fun PassportStudioScreen(
         ) {
             PassportStepperPill(
                 icon = Icons.Rounded.PersonOutline,
-                label = "1. BG & Retouch",
+                label = appText(R.string.ps_tab_bg),
                 selected = activeTab == 0,
                 onClick = { activeTab = 0 },
                 modifier = Modifier.weight(1f),
             )
             PassportStepperPill(
                 icon = Icons.Rounded.GridView,
-                label = "2. Sheet (${copyCount}×)",
+                label = "${appText(R.string.ps_tab_sheet)} (${copyCount}×)",
                 selected = activeTab == 1,
                 onClick = { activeTab = 1 },
                 modifier = Modifier.weight(1f),
@@ -763,7 +763,7 @@ fun PassportStudioScreen(
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Icon(Icons.Rounded.Image, contentDescription = null, tint = scheme.onSurface, modifier = Modifier.size(18.dp))
-                            Text("Background", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
+                            Text(appText(R.string.ps_background), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
                         }
                         Row(
                             modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -1017,7 +1017,7 @@ fun PassportStudioScreen(
 
                 AuraHairlineCard {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Number of Copies", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                        Text(appText(R.string.ps_copies), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                             PassportSheetLayout.ALLOWED_COUNTS.forEach { n ->
                                 AuraModePill(
@@ -1033,7 +1033,7 @@ fun PassportStudioScreen(
 
                 AuraHairlineCard {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Photo Size & Paper", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                        Text(appText(R.string.ps_size_paper), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                             PassportPhotoSize.entries.forEach { sz ->
                                 AuraModePill(
@@ -1065,7 +1065,7 @@ fun PassportStudioScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("Name & Date Strip", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                                Text(appText(R.string.ps_name_date), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
                                 Text("For SSC, Railway & state exam forms", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
                             }
                             Switch(checked = addNameDateStrip, onCheckedChange = { addNameDateStrip = it })

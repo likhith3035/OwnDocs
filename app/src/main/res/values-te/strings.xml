@@ -130,4 +130,50 @@
     <string name="passport_leave_msg">మీరు ఈ పాస్‌పోర్ట్ ఫోటోను మార్చారు కానీ ఇంకా PDF లేదా JPG సేవ్ చేయలేదు. బయటకు వెళ్లాలా?</string>
     <string name="action_leave">వెళ్లు</string>
     <string name="action_stay">ఉండు</string>
+
+    <!-- App Shortcuts -->
+    <string name="sc_scan_short">స్కాన్</string>
+    <string name="sc_scan_long">డాక్యుమెంట్ స్కాన్</string>
+    <string name="sc_passport_short">పాస్‌పోర్ట్</string>
+    <string name="sc_passport_long">పాస్‌పోర్ట్ ఫోటోలు</string>
+    <string name="sc_compress_short">PDF తగ్గించు</string>
+    <string name="sc_compress_long">PDF సైజ్ తగ్గించండి</string>
+    <string name="sc_whatsapp_short">WhatsApp</string>
+    <string name="sc_whatsapp_long">WhatsAppలో పంపండి</string>
+
+    <!-- Editor, Passport, Converter & Vault -->
+    <string name="btn_share">షేర్</string>
+    <string name="btn_export_pdf">PDF సేవ్</string>
+    <string name="ed_crop">కట్</string>
+    <string name="ed_rotate">తిప్పు</string>
+    <string name="ed_tune">వెలుతురు</string>
+    <string name="ed_text">రాయండి</string>
+    <string name="ed_sign">సంతకం</string>
+    <string name="ed_annotate">గీయండి</string>
+    <string name="ed_mask">దాచు</string>
+    <string name="ed_mark">గుర్తు</string>
+    <string name="ed_pages">పేజీలు</string>
+    <string name="ed_drop">తీసేయి</string>
+    <string name="ed_compare">పోల్చండి</string>
+    <string name="ed_done">సరే</string>
+    <string name="ps_title">పాస్‌పోర్ట్ స్టూడియో</string>
+    <string name="ps_tab_bg">1. BG &amp; క్లారిటీ</string>
+    <string name="ps_tab_sheet">2. షీట్</string>
+    <string name="ps_take_selfie">సెల్ఫీ తీయండి</string>
+    <string name="ps_gallery">గ్యాలరీ</string>
+    <string name="ps_background">బ్యాక్‌గ్రౌండ్</string>
+    <string name="ps_adjust">మార్పులు</string>
+    <string name="ps_brush">BG చెరుపు</string>
+    <string name="ps_retouch">ఆటో ఫిక్స్</string>
+    <string name="ps_copies">ఎన్ని ఫోటోలు కావాలి</string>
+    <string name="ps_size_paper">ఫోటో సైజ్ &amp; పేపర్</string>
+    <string name="ps_name_date">పేరు &amp; తేదీ</string>
+    <string name="conv_title">ఫైల్ టైప్ మార్చండి</string>
+    <string name="conv_sub">PDF, Word, ఫోటోలు &amp; టెక్స్ట్ — ఆఫ్‌లైన్</string>
+    <string name="comp_title">ఫైల్ సైజ్ తగ్గించండి</string>
+    <string name="comp_sub">ఫారమ్స్ కోసం PDF &amp; ఫోటోలు చిన్నవి చేయండి</string>
+    <string name="word_read">చదువు</string>
+    <string name="word_edit">రాయండి</string>
+    <string name="vault_word_docs">రాసిన పత్రాలు</string>
+    <string name="vault_merge">కలుపు</string>
 </resources>

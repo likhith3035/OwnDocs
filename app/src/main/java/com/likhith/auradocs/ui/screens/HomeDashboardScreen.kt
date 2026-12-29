@@ -81,6 +81,7 @@ import com.likhith.auradocs.ui.components.FileTypeFoldBadge
 import com.likhith.auradocs.ui.components.MiniFileGlyph
 import com.likhith.auradocs.ui.components.OFFLINE_DOT_GREEN
 import com.likhith.auradocs.ui.components.PAGE_GUTTER
+import com.likhith.auradocs.ui.components.VoiceSearchIconButton
 import com.likhith.auradocs.ui.components.WHATSAPP_GREEN
 import com.likhith.auradocs.ui.components.WhatsAppIcon
 import com.likhith.auradocs.ui.components.appText
@@ -272,9 +273,15 @@ fun HomeDashboardScreen(
                         placeholder = { Text(appText(R.string.search_placeholder)) },
                         leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                         trailingIcon = {
-                            if (state.searchQuery.isNotEmpty()) {
-                                IconButton(onClick = { onSearchChange("") }) {
-                                    Icon(Icons.Rounded.Close, contentDescription = "Clear search")
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                VoiceSearchIconButton(
+                                    languageTag = state.appLanguage,
+                                    onResult = { onSearchChange(it) },
+                                )
+                                if (state.searchQuery.isNotEmpty()) {
+                                    IconButton(onClick = { onSearchChange("") }) {
+                                        Icon(Icons.Rounded.Close, contentDescription = "Clear search")
+                                    }
                                 }
                             }
                         },

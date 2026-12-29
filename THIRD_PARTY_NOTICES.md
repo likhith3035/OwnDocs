@@ -36,8 +36,17 @@ OwnDocs' own source code is GPL-3.0, **not** every binary dependency. The follow
 | **ML Kit Document Scanner** | `com.google.android.gms:play-services-mlkit-document-scanner:16.0.0-beta1` | Primary Play Services document scanner flow |
 | **ML Kit Text Recognition (Latin)** | `com.google.android.gms:play-services-mlkit-text-recognition:19.0.1` | Offline OCR and PDF-to-Word scanned-page fallback |
 | **ML Kit Text Recognition (Devanagari)** | `com.google.android.gms:play-services-mlkit-text-recognition-devanagari:16.0.1` | Offline Hindi / Devanagari OCR |
+| **ML Kit Selfie Segmentation** | `com.google.mlkit:segmentation-selfie:16.0.0-beta6` | Bundled offline portrait cutout for Passport Photo Studio |
 
 *CameraX Studio (`androidx.camera:*`) serves as a Play-Services-free capture fallback inside the app.*
+
+---
+
+## Bundled Fonts (SIL Open Font License 1.1)
+
+| Font | Location | Purpose |
+| :--- | :--- | :--- |
+| **Noto Sans Telugu** | `app/src/main/assets/fonts/NotoSansTelugu-Regular.ttf` | Clean Unicode Telugu PDF footer & document rendering |
 
 ---
 

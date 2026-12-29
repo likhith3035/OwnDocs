@@ -88,8 +88,11 @@ import com.likhith.auradocs.ui.components.MiniFileGlyph
 import com.likhith.auradocs.ui.components.OFFLINE_DOT_GREEN
 import com.likhith.auradocs.ui.components.PAGE_GUTTER
 import com.likhith.auradocs.ui.components.PrivacyOfflinePill
+import com.likhith.auradocs.ui.components.VoiceSearchIconButton
 import com.likhith.auradocs.ui.components.WHATSAPP_GREEN
 import com.likhith.auradocs.ui.components.WhatsAppIcon
+import com.likhith.auradocs.ui.components.appText
+import com.likhith.auradocs.R
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -344,9 +347,15 @@ fun VaultScreen(
                     placeholder = { Text("Search titles, typos, OCR text…") },
                     leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                     trailingIcon = {
-                        if (state.searchQuery.isNotEmpty()) {
-                            IconButton(onClick = { onSearchChange("") }) {
-                                Icon(Icons.Rounded.Close, contentDescription = "Clear search")
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            VoiceSearchIconButton(
+                                languageTag = state.appLanguage,
+                                onResult = { onSearchChange(it) },
+                            )
+                            if (state.searchQuery.isNotEmpty()) {
+                                IconButton(onClick = { onSearchChange("") }) {
+                                    Icon(Icons.Rounded.Close, contentDescription = "Clear search")
+                                }
                             }
                         }
                     },
@@ -406,7 +415,7 @@ fun VaultScreen(
         val wordDocs = state.filteredWordDocuments
         if (wordDocs.isNotEmpty()) {
             item {
-                Text("WORD DOCUMENTS (${wordDocs.size})", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+                Text("${appText(R.string.vault_word_docs)} (${wordDocs.size})", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
             }
             items(wordDocs, key = { "word-${it.id}" }) { wDoc ->
                 AuraHairlineCard(onClick = { onOpenWordDocument(wDoc) }) {
@@ -536,7 +545,7 @@ fun VaultScreen(
                 ) {
                     Icon(Icons.Rounded.Merge, contentDescription = null, modifier = Modifier.size(15.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Merge", maxLines = 1, style = MaterialTheme.typography.labelSmall)
+                    Text(appText(R.string.vault_merge), maxLines = 1, style = MaterialTheme.typography.labelSmall)
                 }
                 OutlinedButton(
                     onClick = {

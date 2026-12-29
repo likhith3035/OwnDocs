@@ -30,7 +30,7 @@ object DocxToPdfRenderer {
     private const val MARGIN = 44f
     private const val FOOTER_RESERVE = 28f
 
-    suspend fun renderToPdf(doc: WordDocument, outFile: File): File = withContext(Dispatchers.IO) {
+    suspend fun renderToPdf(doc: WordDocument, outFile: File, unicodeTypeface: Typeface? = null): File = withContext(Dispatchers.IO) {
         val pageW = PortalPresets.A4_WIDTH_PT
         val pageH = PortalPresets.A4_HEIGHT_PT
         val contentW = (pageW - MARGIN * 2f).toInt()
@@ -154,10 +154,15 @@ object DocxToPdfRenderer {
                             block.italic -> Typeface.ITALIC
                             else -> Typeface.NORMAL
                         }
+                        val baseFace = if (unicodeTypeface != null && block.text.any { it.code > 127 }) {
+                            unicodeTypeface
+                        } else {
+                            Typeface.DEFAULT
+                        }
                         val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
                             color = block.colorHex.toInt()
                             textSize = fontSize
-                            typeface = Typeface.create(Typeface.DEFAULT, styleFlag)
+                            typeface = Typeface.create(baseFace, styleFlag)
                             isUnderlineText = block.underline
                             isStrikeThruText = block.strikethrough
                         }

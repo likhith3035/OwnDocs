@@ -63,7 +63,9 @@ import com.likhith.auradocs.ui.components.AuraHairlineCard
 import com.likhith.auradocs.ui.components.AuraModePill
 import com.likhith.auradocs.ui.components.FileGlyphKind
 import com.likhith.auradocs.ui.components.MiniFileGlyph
+import com.likhith.auradocs.R
 import com.likhith.auradocs.ui.components.PAGE_GUTTER
+import com.likhith.auradocs.ui.components.appText
 
 /**
  * Full offline **Compression Lab** supporting:
@@ -136,8 +138,8 @@ fun CompressionLabScreen(
                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = scheme.onBackground)
                 }
                 Column {
-                    Text("Compression Lab", style = MaterialTheme.typography.headlineSmall, color = scheme.onBackground)
-                    Text("PDF, JPG, WebP, PNG, Exact-KB & Batch ZIP — 100% offline", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                    Text(appText(R.string.comp_title), style = MaterialTheme.typography.headlineSmall, color = scheme.onBackground)
+                    Text(appText(R.string.comp_sub), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
                 }
             }
         }
@@ -436,8 +438,8 @@ fun ConvertHubScreen(
                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = scheme.onBackground)
                 }
                 Column {
-                    Text("Convert Hub", style = MaterialTheme.typography.headlineSmall, color = scheme.onBackground)
-                    Text("PDF ↔ Word ↔ Images ↔ Text/MD/CSV — 100% offline", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                    Text(appText(R.string.conv_title), style = MaterialTheme.typography.headlineSmall, color = scheme.onBackground)
+                    Text(appText(R.string.conv_sub), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
                 }
             }
         }
