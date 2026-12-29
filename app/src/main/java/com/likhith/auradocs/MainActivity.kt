@@ -71,9 +71,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -125,7 +127,7 @@ private data class IncomingShare(
     val textKind: String = "txt",
 )
 
-class MainActivity : FragmentActivity() {
+class MainActivity : AppCompatActivity() {
     private val pendingShare = MutableStateFlow<IncomingShare?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -273,7 +275,7 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
                         modifier = Modifier.size(38.dp),
                     )
                 }
-                Text("OwnDocs Vault Locked", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground)
+                Text(stringResource(R.string.vault_locked_title), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground)
                 Text(
                     "Authenticate to view your private documents.",
                     style = MaterialTheme.typography.bodySmall,
@@ -389,13 +391,13 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
     if (showExitDialog) {
         AlertDialog(
             onDismissRequest = { showExitDialog = false },
-            title = { Text("Exit OwnDocs?", fontWeight = FontWeight.Bold) },
+            title = { Text(stringResource(R.string.exit_title), fontWeight = FontWeight.Bold) },
             text = {
                 Text(
                     if (state.busy) {
                         "A task is still finishing. Are you sure you want to exit OwnDocs now?"
                     } else {
-                        "Are you sure you want to close OwnDocs? All scanned documents stay saved locally in your vault."
+                        stringResource(R.string.exit_message)
                     },
                     style = MaterialTheme.typography.bodyMedium,
                 )
@@ -408,7 +410,7 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
                         hostActivity.finish()
                     },
                 ) {
-                    Text("Yes, Exit", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.exit_yes), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -417,7 +419,7 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
                     border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)),
                     onClick = { showExitDialog = false },
                 ) {
-                    Text("No, Stay")
+                    Text(stringResource(R.string.exit_no))
                 }
             },
         )
@@ -1168,11 +1170,11 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
                 AuraFloatingDock(
                     selectedTab = state.selectedTab,
                     items = listOf(
-                        Triple(0, "Home", Icons.Rounded.Home),
-                        Triple(1, "Vault", Icons.Rounded.Folder),
-                        Triple(2, "Scan", Icons.Rounded.DocumentScanner),
-                        Triple(3, "Tools", Icons.Rounded.Build),
-                        Triple(4, "Settings", Icons.Rounded.Settings),
+                        Triple(0, stringResource(R.string.nav_home), Icons.Rounded.Home),
+                        Triple(1, stringResource(R.string.nav_vault), Icons.Rounded.Folder),
+                        Triple(2, stringResource(R.string.nav_scan), Icons.Rounded.DocumentScanner),
+                        Triple(3, stringResource(R.string.nav_tools), Icons.Rounded.Build),
+                        Triple(4, stringResource(R.string.nav_settings), Icons.Rounded.Settings),
                     ),
                     onSelect = { idx ->
                         if (idx == 2) launchHybridScan(state.scanMode, appending = false)

@@ -9,6 +9,8 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -36,6 +38,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.BrandingWatermark
 import androidx.compose.material.icons.automirrored.rounded.CallSplit
+import androidx.compose.material.icons.automirrored.rounded.ViewQuilt
 import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.Badge
 import androidx.compose.material.icons.rounded.ChevronRight
@@ -61,7 +64,7 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.SwapHoriz
-import androidx.compose.material.icons.rounded.ViewQuilt
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -98,6 +101,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
@@ -406,7 +410,7 @@ fun ToolsScreen(
         StudioTileItem(Icons.Rounded.Image, "PDF to Images", "Visually pick 1, 2, any or all pages", "PICKER", { pdfToImgPicker.launch(arrayOf("application/pdf")) }),
         StudioTileItem(Icons.AutoMirrored.Rounded.CallSplit, "Split / Extract", "Tap exact pages to save as new PDF", "VISUAL", { splitPicker.launch(arrayOf("application/pdf")) }),
         StudioTileItem(Icons.Rounded.Draw, "Sign Any PDF", "Drop signature + date on any page", "VECTOR", { signPdfPicker.launch(arrayOf("application/pdf")) }),
-        StudioTileItem(Icons.Rounded.ViewQuilt, "N-Up Print (2/4/6)", "Pack slides on A4 to cut print cost", "NEW", { showNUpDialog = true }),
+        StudioTileItem(Icons.AutoMirrored.Rounded.ViewQuilt, "N-Up Print (2/4/6)", "Pack slides on A4 to cut print cost", "NEW", { showNUpDialog = true }),
         StudioTileItem(Icons.Rounded.InvertColors, "White-Paper Slides", "Invert dark PPT PDFs to save ink", "STUDENT", { whiteSlidesPicker.launch(arrayOf("application/pdf")) }),
         StudioTileItem(Icons.Rounded.FormatListNumbered, "Page Nos & Footer", "Stamp Page X of N + Roll No.", "NEW", { showFooterDialog = true }),
         StudioTileItem(Icons.Rounded.Compress, "Compress PDF", "Shrink large PDFs to exact KB", null, { compressPicker.launch(arrayOf("application/pdf")) }),
@@ -1038,13 +1042,13 @@ fun SettingsScreen(
                 modifier = Modifier.padding(bottom = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text("Settings", style = MaterialTheme.typography.displaySmall, color = scheme.onBackground)
-                PrivacyOfflinePill("Local-First · Zero Cloud · Zero Ads")
+                Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.displaySmall, color = scheme.onBackground)
+                PrivacyOfflinePill(stringResource(R.string.settings_pill))
             }
         }
 
         // ── SECURITY & PRIVACY ──
-        item { SettingsSectionHeader("SECURITY & PRIVACY") }
+        item { SettingsSectionHeader(stringResource(R.string.sec_security)) }
         item {
             SettingsGroupCard {
                 Row(
@@ -1054,13 +1058,9 @@ fun SettingsScreen(
                 ) {
                     SettingsIconBadge(Icons.Rounded.Fingerprint, OFFLINE_DOT_GREEN)
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("Biometric Vault Lock", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                        Text(stringResource(R.string.biometric_lock_title), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
                         Text(
-                            if (canUseBiometrics) {
-                                "Require fingerprint, face, or device PIN on open."
-                            } else {
-                                "Enable a screen lock in Android Settings first."
-                            },
+                            if (canUseBiometrics) stringResource(R.string.biometric_lock_on) else stringResource(R.string.biometric_lock_off),
                             style = MaterialTheme.typography.bodySmall,
                             color = scheme.onSurfaceVariant,
                         )
@@ -1079,7 +1079,7 @@ fun SettingsScreen(
                 ) {
                     SettingsIconBadge(Icons.Rounded.Shield, OFFLINE_DOT_GREEN)
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("Privacy Guarantee", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                        Text(stringResource(R.string.privacy_title), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
                         Text(
                             "All $documentCount document(s) stay inside private device storage with zero cloud uploads, ads, or analytics. Network is used by Play Services only for an optional one-time ML Kit model fetch.",
                             style = MaterialTheme.typography.bodySmall,
@@ -1091,16 +1091,46 @@ fun SettingsScreen(
         }
 
         // ── PREFERENCES ──
-        item { SettingsSectionHeader("PREFERENCES") }
+        item { SettingsSectionHeader(stringResource(R.string.sec_preferences)) }
         item {
+            val currentTag = remember(AppCompatDelegate.getApplicationLocales().toLanguageTags()) {
+                AppCompatDelegate.getApplicationLocales().toLanguageTags()
+            }
             SettingsGroupCard {
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        SettingsIconBadge(Icons.Rounded.Translate, OFFLINE_DOT_GREEN)
+                        Text(stringResource(R.string.language_title), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AuraModePill(
+                            label = stringResource(R.string.lang_system),
+                            selected = currentTag.isBlank(),
+                            onClick = { AppCompatDelegate.setApplicationLocales(LocaleListCompat.getEmptyLocaleList()) },
+                        )
+                        AuraModePill(
+                            label = stringResource(R.string.lang_english),
+                            selected = currentTag.startsWith("en"),
+                            onClick = { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("en")) },
+                        )
+                        AuraModePill(
+                            label = stringResource(R.string.lang_telugu),
+                            selected = currentTag.startsWith("te"),
+                            onClick = { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("te")) },
+                        )
+                    }
+                }
+                SettingsRowDivider()
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         SettingsIconBadge(Icons.Rounded.Palette, scheme.onSurface)
-                        Text("Appearance", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                        Text(stringResource(R.string.appearance_title), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         ThemePreference.entries.forEach { pref ->
@@ -1143,7 +1173,7 @@ fun SettingsScreen(
         }
 
         // ── STORAGE & BACKUP ──
-        item { SettingsSectionHeader("STORAGE & BACKUP") }
+        item { SettingsSectionHeader(stringResource(R.string.sec_storage)) }
         item {
             SettingsGroupCard {
                 Row(
@@ -1200,7 +1230,7 @@ fun SettingsScreen(
         }
 
         // ── LEGAL & ABOUT ──
-        item { SettingsSectionHeader("LEGAL & ABOUT") }
+        item { SettingsSectionHeader(stringResource(R.string.sec_legal)) }
         item {
             SettingsGroupCard {
                 Row(
@@ -1213,9 +1243,9 @@ fun SettingsScreen(
                 ) {
                     SettingsIconBadge(Icons.Rounded.Description, scheme.onSurface)
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("Licenses & Disclaimer", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                        Text(stringResource(R.string.licenses_title), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
                         Text(
-                            "GNU GPL-3.0 · Third-party notices · Trademarks",
+                            stringResource(R.string.licenses_subtitle),
                             style = MaterialTheme.typography.bodySmall,
                             color = scheme.onSurfaceVariant,
                         )
@@ -1246,7 +1276,7 @@ fun SettingsScreen(
         }
 
         // ── DEVELOPER & PORTFOLIO ──
-        item { SettingsSectionHeader("DEVELOPER & PORTFOLIO") }
+        item { SettingsSectionHeader(stringResource(R.string.sec_developer)) }
         item {
             val uriHandler = LocalUriHandler.current
             SettingsGroupCard {
@@ -1305,7 +1335,7 @@ fun SettingsScreen(
         }
 
         // ── MORE APPS ──
-        item { SettingsSectionHeader("MORE BY KAMI LIKHITH") }
+        item { SettingsSectionHeader(stringResource(R.string.sec_more_apps)) }
         item {
             val uriHandler = LocalUriHandler.current
             Surface(

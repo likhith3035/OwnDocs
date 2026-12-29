@@ -62,6 +62,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -197,7 +198,7 @@ fun HomeDashboardScreen(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(OFFLINE_DOT_GREEN))
                         Text(
-                            text = "Local-First · Zero Cloud Uploads",
+                            text = stringResource(R.string.local_first_badge),
                             style = MaterialTheme.typography.labelSmall,
                             color = scheme.onSurfaceVariant,
                             maxLines = 1,
@@ -243,7 +244,7 @@ fun HomeDashboardScreen(
                 OutlinedTextField(
                     value = state.searchQuery,
                     onValueChange = onSearchChange,
-                    placeholder = { Text("Search documents, folders, or OCR text...") },
+                    placeholder = { Text(stringResource(R.string.search_placeholder)) },
                     leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
@@ -280,7 +281,7 @@ fun HomeDashboardScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(
-                                text = "Scan, Convert, Edit &\nShare Documents",
+                                text = stringResource(R.string.hero_title),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontSize = 18.sp,
                                 lineHeight = 23.sp,
@@ -288,7 +289,7 @@ fun HomeDashboardScreen(
                                 color = scheme.onSurface,
                             )
                             Text(
-                                text = "All processing happens on your device.",
+                                text = stringResource(R.string.hero_subtitle),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = scheme.onSurfaceVariant,
                             )
@@ -305,7 +306,7 @@ fun HomeDashboardScreen(
                                     modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp),
                                 ) {
                                     Text(
-                                        text = "Smart Scan",
+                                        text = stringResource(R.string.smart_scan),
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
                                         color = scheme.onSurface,
@@ -334,10 +335,10 @@ fun HomeDashboardScreen(
         // 4-Column Equal-Width Bento Stat Tiles
         item {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                BentoStatCard(Icons.Rounded.DocumentScanner, "${state.documents.size}", "Scans", Modifier.weight(1f)) { onOpenVault() }
-                BentoStatCard(Icons.Rounded.Description, "${state.wordDocuments.size}", "Word", Modifier.weight(1f)) { onOpenVault() }
-                BentoStatCard(Icons.Rounded.Layers, "$totalPages", "Pages", Modifier.weight(1f)) { onOpenVault() }
-                BentoStatCard(Icons.Rounded.CloudOff, "0 KB", "Cloud", Modifier.weight(1f)) {}
+                BentoStatCard(Icons.Rounded.DocumentScanner, "${state.documents.size}", stringResource(R.string.stat_scans), Modifier.weight(1f)) { onOpenVault() }
+                BentoStatCard(Icons.Rounded.Description, "${state.wordDocuments.size}", stringResource(R.string.stat_word), Modifier.weight(1f)) { onOpenVault() }
+                BentoStatCard(Icons.Rounded.Layers, "$totalPages", stringResource(R.string.stat_pages), Modifier.weight(1f)) { onOpenVault() }
+                BentoStatCard(Icons.Rounded.CloudOff, "0 KB", stringResource(R.string.stat_cloud), Modifier.weight(1f)) {}
             }
         }
 
@@ -349,9 +350,9 @@ fun HomeDashboardScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Quick Actions", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = scheme.onBackground)
+                    Text(stringResource(R.string.quick_actions), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = scheme.onBackground)
                     Text(
-                        text = "View All ›",
+                        text = stringResource(R.string.view_all),
                         style = MaterialTheme.typography.labelMedium,
                         color = OFFLINE_DOT_GREEN,
                         modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onOpenTools).padding(horizontal = 4.dp, vertical = 2.dp),
@@ -395,7 +396,7 @@ fun HomeDashboardScreen(
         // Recent Documents Header + Filter Chips
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Recent Documents", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = scheme.onBackground)
+                Text(stringResource(R.string.recent_documents), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = scheme.onBackground)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
                     val allCount = state.documents.size + state.wordDocuments.size
                     RecentFilterChip("All ($allCount)", recentFilter == 0) { recentFilter = 0 }
