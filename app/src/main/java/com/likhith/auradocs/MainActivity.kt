@@ -61,6 +61,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -90,9 +91,12 @@ import com.likhith.auradocs.ui.AuraDocsViewModel
 import com.likhith.auradocs.ui.ThemePreference
 import com.likhith.auradocs.ui.components.AuraFloatingDock
 import com.likhith.auradocs.ui.components.AuraHairlineCard
+import com.likhith.auradocs.ui.components.LocalAppResources
 import com.likhith.auradocs.ui.components.WHATSAPP_GREEN
 import com.likhith.auradocs.ui.components.WhatsAppDirectDialog
 import com.likhith.auradocs.ui.components.WhatsAppIcon
+import com.likhith.auradocs.ui.components.appText
+import com.likhith.auradocs.ui.components.rememberLocalizedResources
 import com.likhith.auradocs.pipeline.ExtractedFieldType
 import com.likhith.auradocs.pipeline.SmartFieldExtractor
 import com.likhith.auradocs.ui.screens.AnnotateScreen
@@ -157,8 +161,11 @@ class MainActivity : AppCompatActivity() {
                 ThemePreference.DARK -> true
                 ThemePreference.LIGHT -> false
             }
+            val localizedRes = rememberLocalizedResources(state.appLanguage)
             AuraDocsTheme(darkTheme = dark) {
-                AuraDocsRoot(vm, this)
+                CompositionLocalProvider(LocalAppResources provides localizedRes) {
+                    AuraDocsRoot(vm, this)
+                }
             }
         }
     }
@@ -275,7 +282,7 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
                         modifier = Modifier.size(38.dp),
                     )
                 }
-                Text(stringResource(R.string.vault_locked_title), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground)
+                Text(appText(R.string.vault_locked_title), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground)
                 Text(
                     "Authenticate to view your private documents.",
                     style = MaterialTheme.typography.bodySmall,
@@ -391,13 +398,13 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
     if (showExitDialog) {
         AlertDialog(
             onDismissRequest = { showExitDialog = false },
-            title = { Text(stringResource(R.string.exit_title), fontWeight = FontWeight.Bold) },
+            title = { Text(appText(R.string.exit_title), fontWeight = FontWeight.Bold) },
             text = {
                 Text(
                     if (state.busy) {
                         "A task is still finishing. Are you sure you want to exit OwnDocs now?"
                     } else {
-                        stringResource(R.string.exit_message)
+                        appText(R.string.exit_message)
                     },
                     style = MaterialTheme.typography.bodyMedium,
                 )
@@ -410,7 +417,7 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
                         hostActivity.finish()
                     },
                 ) {
-                    Text(stringResource(R.string.exit_yes), fontWeight = FontWeight.Bold)
+                    Text(appText(R.string.exit_yes), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -419,7 +426,7 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
                     border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)),
                     onClick = { showExitDialog = false },
                 ) {
-                    Text(stringResource(R.string.exit_no))
+                    Text(appText(R.string.exit_no))
                 }
             },
         )
@@ -1065,6 +1072,8 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
                     state.selectedTab == 4 -> {
                         SettingsScreen(
                             themeMode = state.themeMode,
+                            appLanguage = state.appLanguage,
+                            onLanguageChange = vm::setAppLanguage,
                             documentCount = state.documents.size,
                             vaultSizeBytes = state.vaultSizeBytes,
                             cacheSizeBytes = state.cacheSizeBytes,
@@ -1170,11 +1179,11 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
                 AuraFloatingDock(
                     selectedTab = state.selectedTab,
                     items = listOf(
-                        Triple(0, stringResource(R.string.nav_home), Icons.Rounded.Home),
-                        Triple(1, stringResource(R.string.nav_vault), Icons.Rounded.Folder),
-                        Triple(2, stringResource(R.string.nav_scan), Icons.Rounded.DocumentScanner),
-                        Triple(3, stringResource(R.string.nav_tools), Icons.Rounded.Build),
-                        Triple(4, stringResource(R.string.nav_settings), Icons.Rounded.Settings),
+                        Triple(0, appText(R.string.nav_home), Icons.Rounded.Home),
+                        Triple(1, appText(R.string.nav_vault), Icons.Rounded.Folder),
+                        Triple(2, appText(R.string.nav_scan), Icons.Rounded.DocumentScanner),
+                        Triple(3, appText(R.string.nav_tools), Icons.Rounded.Build),
+                        Triple(4, appText(R.string.nav_settings), Icons.Rounded.Settings),
                     ),
                     onSelect = { idx ->
                         if (idx == 2) launchHybridScan(state.scanMode, appending = false)

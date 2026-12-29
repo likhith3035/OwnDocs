@@ -81,6 +81,7 @@ import com.likhith.auradocs.ui.components.OFFLINE_DOT_GREEN
 import com.likhith.auradocs.ui.components.PAGE_GUTTER
 import com.likhith.auradocs.ui.components.WHATSAPP_GREEN
 import com.likhith.auradocs.ui.components.WhatsAppIcon
+import com.likhith.auradocs.ui.components.appText
 import com.likhith.auradocs.ui.components.formatRelativeTime
 
 private sealed class RecentEntry {
@@ -198,7 +199,7 @@ fun HomeDashboardScreen(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(OFFLINE_DOT_GREEN))
                         Text(
-                            text = stringResource(R.string.local_first_badge),
+                            text = appText(R.string.local_first_badge),
                             style = MaterialTheme.typography.labelSmall,
                             color = scheme.onSurfaceVariant,
                             maxLines = 1,
@@ -244,7 +245,7 @@ fun HomeDashboardScreen(
                 OutlinedTextField(
                     value = state.searchQuery,
                     onValueChange = onSearchChange,
-                    placeholder = { Text(stringResource(R.string.search_placeholder)) },
+                    placeholder = { Text(appText(R.string.search_placeholder)) },
                     leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
@@ -281,7 +282,7 @@ fun HomeDashboardScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(
-                                text = stringResource(R.string.hero_title),
+                                text = appText(R.string.hero_title),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontSize = 18.sp,
                                 lineHeight = 23.sp,
@@ -289,7 +290,7 @@ fun HomeDashboardScreen(
                                 color = scheme.onSurface,
                             )
                             Text(
-                                text = stringResource(R.string.hero_subtitle),
+                                text = appText(R.string.hero_subtitle),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = scheme.onSurfaceVariant,
                             )
@@ -306,7 +307,7 @@ fun HomeDashboardScreen(
                                     modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp),
                                 ) {
                                     Text(
-                                        text = stringResource(R.string.smart_scan),
+                                        text = appText(R.string.smart_scan),
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
                                         color = scheme.onSurface,
@@ -335,10 +336,10 @@ fun HomeDashboardScreen(
         // 4-Column Equal-Width Bento Stat Tiles
         item {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                BentoStatCard(Icons.Rounded.DocumentScanner, "${state.documents.size}", stringResource(R.string.stat_scans), Modifier.weight(1f)) { onOpenVault() }
-                BentoStatCard(Icons.Rounded.Description, "${state.wordDocuments.size}", stringResource(R.string.stat_word), Modifier.weight(1f)) { onOpenVault() }
-                BentoStatCard(Icons.Rounded.Layers, "$totalPages", stringResource(R.string.stat_pages), Modifier.weight(1f)) { onOpenVault() }
-                BentoStatCard(Icons.Rounded.CloudOff, "0 KB", stringResource(R.string.stat_cloud), Modifier.weight(1f)) {}
+                BentoStatCard(Icons.Rounded.DocumentScanner, "${state.documents.size}", appText(R.string.stat_scans), Modifier.weight(1f)) { onOpenVault() }
+                BentoStatCard(Icons.Rounded.Description, "${state.wordDocuments.size}", appText(R.string.stat_word), Modifier.weight(1f)) { onOpenVault() }
+                BentoStatCard(Icons.Rounded.Layers, "$totalPages", appText(R.string.stat_pages), Modifier.weight(1f)) { onOpenVault() }
+                BentoStatCard(Icons.Rounded.CloudOff, "0 KB", appText(R.string.stat_cloud), Modifier.weight(1f)) {}
             }
         }
 
@@ -350,9 +351,9 @@ fun HomeDashboardScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(stringResource(R.string.quick_actions), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = scheme.onBackground)
+                    Text(appText(R.string.quick_actions), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = scheme.onBackground)
                     Text(
-                        text = stringResource(R.string.view_all),
+                        text = appText(R.string.view_all),
                         style = MaterialTheme.typography.labelMedium,
                         color = OFFLINE_DOT_GREEN,
                         modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onOpenTools).padding(horizontal = 4.dp, vertical = 2.dp),
@@ -360,31 +361,31 @@ fun HomeDashboardScreen(
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SquareQuickAction(
-                        label = "WhatsApp\nDirect",
+                        label = appText(R.string.qa_whatsapp),
                         onClick = onOpenWhatsAppDirect,
                         modifier = Modifier.weight(1f),
                         iconContent = { WhatsAppIcon(size = 21.dp, tint = WHATSAPP_GREEN) },
                     )
                     SquareQuickAction(
-                        label = "Word\nStudio",
+                        label = appText(R.string.qa_word),
                         onClick = onOpenNewWordDoc,
                         modifier = Modifier.weight(1f),
                         iconContent = { MiniFileGlyph(kind = FileGlyphKind.DOCX, size = 24.dp) },
                     )
                     SquareQuickAction(
-                        label = "Convert\nHub",
+                        label = appText(R.string.qa_convert),
                         onClick = onOpenConvertHub,
                         modifier = Modifier.weight(1f),
                         iconContent = { Icon(Icons.Rounded.SwapHoriz, null, tint = scheme.onSurface, modifier = Modifier.size(21.dp)) },
                     )
                     SquareQuickAction(
-                        label = "Compress\nFiles",
+                        label = appText(R.string.qa_compress),
                         onClick = onOpenCompressionLab,
                         modifier = Modifier.weight(1f),
                         iconContent = { MiniFileGlyph(kind = FileGlyphKind.ZIP, size = 24.dp) },
                     )
                     SquareQuickAction(
-                        label = "ID Card\nStudio",
+                        label = appText(R.string.qa_idcard),
                         onClick = onOpenIdCardStudio,
                         modifier = Modifier.weight(1f),
                         iconContent = { Icon(Icons.Rounded.Badge, null, tint = scheme.onSurface, modifier = Modifier.size(21.dp)) },
@@ -396,7 +397,7 @@ fun HomeDashboardScreen(
         // Recent Documents Header + Filter Chips
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(stringResource(R.string.recent_documents), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = scheme.onBackground)
+                Text(appText(R.string.recent_documents), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = scheme.onBackground)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
                     val allCount = state.documents.size + state.wordDocuments.size
                     RecentFilterChip("All ($allCount)", recentFilter == 0) { recentFilter = 0 }

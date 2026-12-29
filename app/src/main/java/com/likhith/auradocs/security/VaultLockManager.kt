@@ -19,6 +19,12 @@ class VaultLockManager(context: Context) {
         prefs.edit().putBoolean(KEY_VAULT_LOCK, enabled).apply()
     }
 
+    fun getAppLanguage(): String = prefs.getString(KEY_APP_LANG, "system") ?: "system"
+
+    fun setAppLanguage(tag: String) {
+        prefs.edit().putString(KEY_APP_LANG, tag).apply()
+    }
+
     fun canAuthenticate(context: Context): Boolean {
         val mgr = BiometricManager.from(context)
         val res = mgr.canAuthenticate(
@@ -70,5 +76,6 @@ class VaultLockManager(context: Context) {
 
     companion object {
         private const val KEY_VAULT_LOCK = "vault_lock_enabled"
+        private const val KEY_APP_LANG = "app_language_tag"
     }
 }

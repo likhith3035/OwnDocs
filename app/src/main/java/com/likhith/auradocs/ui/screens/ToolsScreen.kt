@@ -9,8 +9,6 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatDelegate
-import androidx.core.os.LocaleListCompat
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -123,6 +121,7 @@ import com.likhith.auradocs.ui.components.PrivacyOfflinePill
 import com.likhith.auradocs.ui.components.WHATSAPP_GREEN
 import com.likhith.auradocs.ui.components.WhatsAppIcon
 import com.likhith.auradocs.ui.components.WordStudioMiniGraphic
+import com.likhith.auradocs.ui.components.appText
 import java.io.File
 
 private data class StudioTileItem(
@@ -399,29 +398,29 @@ fun ToolsScreen(
     }
 
     val studios = listOf(
-        StudioTileItem(Icons.Rounded.Badge, "ID Card A4 Studio", "2-side exact 85.6×54 mm print", "POPULAR", { onStartScan(DocMode.ID_CARD) }),
-        StudioTileItem(Icons.Rounded.Compress, "Exact-KB Compressor", "UPSC / SSC / GATE / PAN presets", "EXACT KB", { onImportGallery(DocMode.PORTAL_MEDIA) }),
-        StudioTileItem(Icons.AutoMirrored.Rounded.BrandingWatermark, "Anti-Misuse Mark", "Scan & stamp purpose + date", "SAFE ID", { onImportGallery(DocMode.ID_CARD) }),
-        StudioTileItem(Icons.Rounded.VisibilityOff, "Redact / Mask ID", "Blackout Aadhaar & bank digits", "PRIVACY", { onImportGallery(DocMode.ID_CARD) }),
-        StudioTileItem(Icons.Rounded.PhotoLibrary, "Images to PDF", "Batch photos into clean A4 PDF", null, { onImportGallery(DocMode.MULTI_PAGE) }),
+        StudioTileItem(Icons.Rounded.Badge, appText(R.string.tool_id_studio), appText(R.string.tool_id_studio_sub), "POPULAR", { onStartScan(DocMode.ID_CARD) }),
+        StudioTileItem(Icons.Rounded.Compress, appText(R.string.tool_exact_kb), appText(R.string.tool_exact_kb_sub), "EXACT KB", { onImportGallery(DocMode.PORTAL_MEDIA) }),
+        StudioTileItem(Icons.AutoMirrored.Rounded.BrandingWatermark, appText(R.string.tool_watermark), appText(R.string.tool_watermark_sub), "SAFE ID", { onImportGallery(DocMode.ID_CARD) }),
+        StudioTileItem(Icons.Rounded.VisibilityOff, appText(R.string.tool_redact), appText(R.string.tool_redact_sub), "PRIVACY", { onImportGallery(DocMode.ID_CARD) }),
+        StudioTileItem(Icons.Rounded.PhotoLibrary, appText(R.string.tool_img_pdf), appText(R.string.tool_img_pdf_sub), null, { onImportGallery(DocMode.MULTI_PAGE) }),
     )
 
     val pdfTools = listOf(
-        StudioTileItem(Icons.Rounded.Image, "PDF to Images", "Visually pick 1, 2, any or all pages", "PICKER", { pdfToImgPicker.launch(arrayOf("application/pdf")) }),
-        StudioTileItem(Icons.AutoMirrored.Rounded.CallSplit, "Split / Extract", "Tap exact pages to save as new PDF", "VISUAL", { splitPicker.launch(arrayOf("application/pdf")) }),
-        StudioTileItem(Icons.Rounded.Draw, "Sign Any PDF", "Drop signature + date on any page", "VECTOR", { signPdfPicker.launch(arrayOf("application/pdf")) }),
-        StudioTileItem(Icons.AutoMirrored.Rounded.ViewQuilt, "N-Up Print (2/4/6)", "Pack slides on A4 to cut print cost", "NEW", { showNUpDialog = true }),
-        StudioTileItem(Icons.Rounded.InvertColors, "White-Paper Slides", "Invert dark PPT PDFs to save ink", "STUDENT", { whiteSlidesPicker.launch(arrayOf("application/pdf")) }),
-        StudioTileItem(Icons.Rounded.FormatListNumbered, "Page Nos & Footer", "Stamp Page X of N + Roll No.", "NEW", { showFooterDialog = true }),
-        StudioTileItem(Icons.Rounded.Compress, "Compress PDF", "Shrink large PDFs to exact KB", null, { compressPicker.launch(arrayOf("application/pdf")) }),
-        StudioTileItem(Icons.Rounded.Merge, "Merge PDFs", "Combine marksheets losslessly", null, { mergePicker.launch(arrayOf("application/pdf")) }),
-        StudioTileItem(Icons.Rounded.Lock, "Lock AES-256", "Password-protect PDFs offline", "AES-256", { lockPicker.launch(arrayOf("application/pdf")) }),
-        StudioTileItem(Icons.Rounded.LockOpen, "Unlock PDF", "Strip password locally", null, { unlockPicker.launch(arrayOf("application/pdf")) }),
+        StudioTileItem(Icons.Rounded.Image, appText(R.string.tool_pdf_to_img), appText(R.string.tool_pdf_to_img_sub), "PICKER", { pdfToImgPicker.launch(arrayOf("application/pdf")) }),
+        StudioTileItem(Icons.AutoMirrored.Rounded.CallSplit, appText(R.string.tool_split_pdf), appText(R.string.tool_split_pdf_sub), "VISUAL", { splitPicker.launch(arrayOf("application/pdf")) }),
+        StudioTileItem(Icons.Rounded.Draw, appText(R.string.tool_sign_pdf), appText(R.string.tool_sign_pdf_sub), "SIGN", { signPdfPicker.launch(arrayOf("application/pdf")) }),
+        StudioTileItem(Icons.AutoMirrored.Rounded.ViewQuilt, appText(R.string.tool_nup), appText(R.string.tool_nup_sub), "SAVE", { showNUpDialog = true }),
+        StudioTileItem(Icons.Rounded.InvertColors, appText(R.string.tool_white_slides), appText(R.string.tool_white_slides_sub), "INK", { whiteSlidesPicker.launch(arrayOf("application/pdf")) }),
+        StudioTileItem(Icons.Rounded.FormatListNumbered, appText(R.string.tool_page_nums), appText(R.string.tool_page_nums_sub), "NEW", { showFooterDialog = true }),
+        StudioTileItem(Icons.Rounded.Compress, appText(R.string.tool_compress_pdf), appText(R.string.tool_compress_pdf_sub), null, { compressPicker.launch(arrayOf("application/pdf")) }),
+        StudioTileItem(Icons.Rounded.Merge, appText(R.string.tool_merge_pdf), appText(R.string.tool_merge_pdf_sub), null, { mergePicker.launch(arrayOf("application/pdf")) }),
+        StudioTileItem(Icons.Rounded.Lock, appText(R.string.tool_lock_pdf), appText(R.string.tool_lock_pdf_sub), "LOCK", { lockPicker.launch(arrayOf("application/pdf")) }),
+        StudioTileItem(Icons.Rounded.LockOpen, appText(R.string.tool_unlock_pdf), appText(R.string.tool_unlock_pdf_sub), null, { unlockPicker.launch(arrayOf("application/pdf")) }),
     )
 
     val signTools = listOf(
-        StudioTileItem(Icons.Rounded.Draw, "Draw Signature", "${savedSignatures.size} saved transparent PNG", null, { showSignaturePad = true }),
-        StudioTileItem(Icons.Rounded.AutoFixHigh, "Extract from Photo", "Auto-remove paper background", "SMART", { sigPhotoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }),
+        StudioTileItem(Icons.Rounded.Draw, appText(R.string.tool_draw_sign), "${savedSignatures.size} · ${appText(R.string.tool_draw_sign_sub)}", null, { showSignaturePad = true }),
+        StudioTileItem(Icons.Rounded.AutoFixHigh, appText(R.string.tool_photo_sign), appText(R.string.tool_photo_sign_sub), "EASY", { sigPhotoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }),
     )
 
     val q = searchQuery.trim()
@@ -450,8 +449,8 @@ fun ToolsScreen(
                 )
                 Spacer(Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Tools", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = scheme.onBackground)
-                    Text("All PDF & image studios · Local-First", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+                    Text(appText(R.string.tools_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = scheme.onBackground)
+                    Text(appText(R.string.tools_subtitle), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
                 }
                 Surface(
                     shape = CircleShape,
@@ -485,7 +484,12 @@ fun ToolsScreen(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                listOf("All", "Studios", "PDF", "Image", "Sign").forEachIndexed { idx, label ->
+                listOf(
+                    0 to appText(R.string.cat_all),
+                    1 to appText(R.string.cat_photos),
+                    2 to appText(R.string.cat_pdf),
+                    4 to appText(R.string.cat_sign),
+                ).forEach { (idx, label) ->
                     val selected = activeCategory == idx
                     Surface(
                         shape = RoundedCornerShape(50),
@@ -529,8 +533,8 @@ fun ToolsScreen(
                             WhatsAppIcon(size = 22.dp, tint = WHATSAPP_GREEN)
                         }
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text("WhatsApp Direct", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = scheme.onSurface)
-                            Text("Send documents without saving contacts.", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                            Text(appText(R.string.wa_banner_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = scheme.onSurface)
+                            Text(appText(R.string.wa_banner_sub), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
                         }
                         Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = scheme.onSurfaceVariant)
                     }
@@ -543,17 +547,17 @@ fun ToolsScreen(
             item {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     FlagshipGraphicTile(
-                        title = "Word Studio",
-                        subtitle = "Edit .docx w/ tables & PDF export",
-                        badge = "PRO",
+                        title = appText(R.string.word_card_title),
+                        subtitle = appText(R.string.word_card_sub),
+                        badge = "DOCX",
                         graphic = { WordStudioMiniGraphic() },
                         onClick = onOpenNewWordDoc,
                         modifier = Modifier.weight(1f),
                     )
                     FlagshipGraphicTile(
-                        title = "Convert Hub",
-                        subtitle = "PDF ↔ Word ↔ Image ↔ MD/CSV",
-                        badge = "ALL-IN-1",
+                        title = appText(R.string.convert_card_title),
+                        subtitle = appText(R.string.convert_card_sub),
+                        badge = "EASY",
                         graphic = { ConvertHubMiniGraphic() },
                         onClick = onOpenConvertHub,
                         modifier = Modifier.weight(1f),
@@ -563,17 +567,17 @@ fun ToolsScreen(
             item {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     FlagshipGraphicTile(
-                        title = "Compression Lab",
-                        subtitle = "Text-safe PDF & batch ZIP",
-                        badge = "SMART",
+                        title = appText(R.string.compress_card_title),
+                        subtitle = appText(R.string.compress_card_sub),
+                        badge = "SMALL",
                         graphic = { CompressionLabMiniGraphic() },
                         onClick = onOpenCompressionLab,
                         modifier = Modifier.weight(1f),
                     )
                     FlagshipGraphicTile(
-                        title = "Studio Camera",
-                        subtitle = "ID & Passport oval guides",
-                        badge = "OFFLINE",
+                        title = appText(R.string.camera_card_title),
+                        subtitle = appText(R.string.camera_card_sub),
+                        badge = "FREE",
                         graphic = { CameraGuideMiniGraphic() },
                         onClick = onOpenCameraStudio,
                         modifier = Modifier.weight(1f),
@@ -590,10 +594,10 @@ fun ToolsScreen(
                         PassportGridMiniGraphic()
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("Passport Photo Studio", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                Text(appText(R.string.passport_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                                 Surface(shape = RoundedCornerShape(4.dp), color = OFFLINE_DOT_GREEN.copy(alpha = 0.16f)) {
                                     Text(
-                                        "BG + 2/4/6/8",
+                                        "2/4/6/8",
                                         style = MaterialTheme.typography.labelSmall,
                                         fontSize = 8.sp,
                                         fontWeight = FontWeight.Bold,
@@ -602,7 +606,7 @@ fun ToolsScreen(
                                     )
                                 }
                             }
-                            Text("Remove BG offline, plain colors & cut-guide sheets.", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                            Text(appText(R.string.passport_sub), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
                         }
                         Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = scheme.onSurfaceVariant)
                     }
@@ -880,6 +884,8 @@ private fun SignaturePadDialog(
 @Composable
 fun SettingsScreen(
     themeMode: ThemePreference,
+    appLanguage: String,
+    onLanguageChange: (String) -> Unit,
     documentCount: Int,
     vaultSizeBytes: Long,
     cacheSizeBytes: Long,
@@ -1042,13 +1048,13 @@ fun SettingsScreen(
                 modifier = Modifier.padding(bottom = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.displaySmall, color = scheme.onBackground)
-                PrivacyOfflinePill(stringResource(R.string.settings_pill))
+                Text(appText(R.string.settings_title), style = MaterialTheme.typography.displaySmall, color = scheme.onBackground)
+                PrivacyOfflinePill(appText(R.string.settings_pill))
             }
         }
 
         // ── SECURITY & PRIVACY ──
-        item { SettingsSectionHeader(stringResource(R.string.sec_security)) }
+        item { SettingsSectionHeader(appText(R.string.sec_security)) }
         item {
             SettingsGroupCard {
                 Row(
@@ -1058,9 +1064,9 @@ fun SettingsScreen(
                 ) {
                     SettingsIconBadge(Icons.Rounded.Fingerprint, OFFLINE_DOT_GREEN)
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(stringResource(R.string.biometric_lock_title), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                        Text(appText(R.string.biometric_lock_title), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
                         Text(
-                            if (canUseBiometrics) stringResource(R.string.biometric_lock_on) else stringResource(R.string.biometric_lock_off),
+                            if (canUseBiometrics) appText(R.string.biometric_lock_on) else appText(R.string.biometric_lock_off),
                             style = MaterialTheme.typography.bodySmall,
                             color = scheme.onSurfaceVariant,
                         )
@@ -1079,9 +1085,9 @@ fun SettingsScreen(
                 ) {
                     SettingsIconBadge(Icons.Rounded.Shield, OFFLINE_DOT_GREEN)
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(stringResource(R.string.privacy_title), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                        Text(appText(R.string.privacy_title), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
                         Text(
-                            "All $documentCount document(s) stay inside private device storage with zero cloud uploads, ads, or analytics. Network is used by Play Services only for an optional one-time ML Kit model fetch.",
+                            appText(R.string.privacy_body),
                             style = MaterialTheme.typography.bodySmall,
                             color = scheme.onSurfaceVariant,
                         )
@@ -1091,11 +1097,8 @@ fun SettingsScreen(
         }
 
         // ── PREFERENCES ──
-        item { SettingsSectionHeader(stringResource(R.string.sec_preferences)) }
+        item { SettingsSectionHeader(appText(R.string.sec_preferences)) }
         item {
-            val currentTag = remember(AppCompatDelegate.getApplicationLocales().toLanguageTags()) {
-                AppCompatDelegate.getApplicationLocales().toLanguageTags()
-            }
             SettingsGroupCard {
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
@@ -1103,23 +1106,23 @@ fun SettingsScreen(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         SettingsIconBadge(Icons.Rounded.Translate, OFFLINE_DOT_GREEN)
-                        Text(stringResource(R.string.language_title), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                        Text(appText(R.string.language_title), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         AuraModePill(
-                            label = stringResource(R.string.lang_system),
-                            selected = currentTag.isBlank(),
-                            onClick = { AppCompatDelegate.setApplicationLocales(LocaleListCompat.getEmptyLocaleList()) },
+                            label = appText(R.string.lang_system),
+                            selected = appLanguage == "system",
+                            onClick = { onLanguageChange("system") },
                         )
                         AuraModePill(
-                            label = stringResource(R.string.lang_english),
-                            selected = currentTag.startsWith("en"),
-                            onClick = { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("en")) },
+                            label = appText(R.string.lang_english),
+                            selected = appLanguage == "en",
+                            onClick = { onLanguageChange("en") },
                         )
                         AuraModePill(
-                            label = stringResource(R.string.lang_telugu),
-                            selected = currentTag.startsWith("te"),
-                            onClick = { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("te")) },
+                            label = appText(R.string.lang_telugu),
+                            selected = appLanguage == "te",
+                            onClick = { onLanguageChange("te") },
                         )
                     }
                 }
@@ -1130,7 +1133,7 @@ fun SettingsScreen(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         SettingsIconBadge(Icons.Rounded.Palette, scheme.onSurface)
-                        Text(stringResource(R.string.appearance_title), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                        Text(appText(R.string.appearance_title), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         ThemePreference.entries.forEach { pref ->
@@ -1173,7 +1176,7 @@ fun SettingsScreen(
         }
 
         // ── STORAGE & BACKUP ──
-        item { SettingsSectionHeader(stringResource(R.string.sec_storage)) }
+        item { SettingsSectionHeader(appText(R.string.sec_storage)) }
         item {
             SettingsGroupCard {
                 Row(
@@ -1183,9 +1186,9 @@ fun SettingsScreen(
                 ) {
                     SettingsIconBadge(Icons.Rounded.Storage, scheme.onSurface)
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("Local Storage", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                        Text(appText(R.string.local_storage_title), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
                         Text(
-                            "Vault: ${VaultRepository.formatBytes(vaultSizeBytes)} · Cache: ${VaultRepository.formatBytes(cacheSizeBytes)}",
+                            "${VaultRepository.formatBytes(vaultSizeBytes)} · Cache: ${VaultRepository.formatBytes(cacheSizeBytes)}",
                             style = MaterialTheme.typography.bodySmall,
                             color = scheme.onSurfaceVariant,
                         )
@@ -1195,7 +1198,7 @@ fun SettingsScreen(
                         enabled = cacheSizeBytes > 0L,
                         shape = RoundedCornerShape(10.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                    ) { Text("Clear", maxLines = 1, style = MaterialTheme.typography.labelMedium) }
+                    ) { Text(appText(R.string.action_clear), maxLines = 1, style = MaterialTheme.typography.labelMedium) }
                 }
                 SettingsRowDivider()
                 Column(
@@ -1205,9 +1208,9 @@ fun SettingsScreen(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         SettingsIconBadge(Icons.Rounded.EnhancedEncryption, OFFLINE_DOT_GREEN)
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text("Encrypted Vault Backup", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                            Text(appText(R.string.backup_title), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
                             Text(
-                                "AES-256-GCM .aurabackup archive ($documentCount docs)",
+                                appText(R.string.backup_sub),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = scheme.onSurfaceVariant,
                             )
@@ -1218,19 +1221,19 @@ fun SettingsScreen(
                             onClick = { backupPassword = ""; showBackupDialog = true },
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.weight(1f),
-                        ) { Text("Export Backup", maxLines = 1) }
+                        ) { Text(appText(R.string.action_export_backup), maxLines = 1) }
                         OutlinedButton(
                             onClick = { restorePicker.launch(arrayOf("*/*")) },
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.weight(1f),
-                        ) { Text("Restore", maxLines = 1) }
+                        ) { Text(appText(R.string.action_restore), maxLines = 1) }
                     }
                 }
             }
         }
 
         // ── LEGAL & ABOUT ──
-        item { SettingsSectionHeader(stringResource(R.string.sec_legal)) }
+        item { SettingsSectionHeader(appText(R.string.sec_legal)) }
         item {
             SettingsGroupCard {
                 Row(
@@ -1243,9 +1246,9 @@ fun SettingsScreen(
                 ) {
                     SettingsIconBadge(Icons.Rounded.Description, scheme.onSurface)
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(stringResource(R.string.licenses_title), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                        Text(appText(R.string.licenses_title), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
                         Text(
-                            stringResource(R.string.licenses_subtitle),
+                            appText(R.string.licenses_subtitle),
                             style = MaterialTheme.typography.bodySmall,
                             color = scheme.onSurfaceVariant,
                         )
@@ -1276,7 +1279,7 @@ fun SettingsScreen(
         }
 
         // ── DEVELOPER & PORTFOLIO ──
-        item { SettingsSectionHeader(stringResource(R.string.sec_developer)) }
+        item { SettingsSectionHeader(appText(R.string.sec_developer)) }
         item {
             val uriHandler = LocalUriHandler.current
             SettingsGroupCard {
@@ -1335,7 +1338,7 @@ fun SettingsScreen(
         }
 
         // ── MORE APPS ──
-        item { SettingsSectionHeader(stringResource(R.string.sec_more_apps)) }
+        item { SettingsSectionHeader(appText(R.string.sec_more_apps)) }
         item {
             val uriHandler = LocalUriHandler.current
             Surface(

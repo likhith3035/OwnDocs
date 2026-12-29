@@ -104,6 +104,7 @@ data class AuraDocsUiState(
     val vaultSizeBytes: Long = 0L,
     val cacheSizeBytes: Long = 0L,
     val defaultCountryCode: String = "91",
+    val appLanguage: String = "system",
 ) {
     val activeDocument: AuraDocument?
         get() = documents.firstOrNull { it.id == activeDocumentId }
@@ -159,6 +160,7 @@ class AuraDocsViewModel(application: Application) : AndroidViewModel(application
             val vBytes = withContext(Dispatchers.IO) { repository.getVaultSizeBytes() }
             val cBytes = withContext(Dispatchers.IO) { repository.getExportCacheSizeBytes() }
             val cc = WhatsAppHelper.getDefaultCountryCode(application)
+        val lang = lockManager.getAppLanguage()
             _state.update {
                 it.copy(
                     documents = docs,
@@ -167,6 +169,7 @@ class AuraDocsViewModel(application: Application) : AndroidViewModel(application
                     vaultSizeBytes = vBytes,
                     cacheSizeBytes = cBytes,
                     defaultCountryCode = cc,
+                appLanguage = lang,
                 )
             }
         }
@@ -638,6 +641,15 @@ class AuraDocsViewModel(application: Application) : AndroidViewModel(application
     fun setActiveFolder(folder: String?) = _state.update { it.copy(activeFolder = folder) }
     fun setSearchQuery(q: String) = _state.update { it.copy(searchQuery = q) }
     fun setThemeMode(mode: ThemePreference) = _state.update { it.copy(themeMode = mode) }
+
+    fun setAppLanguage(tag: String) {
+        val clean = when (tag) {
+            "te", "en" -> tag
+            else -> "system"
+        }
+        lockManager.setAppLanguage(clean)
+        _state.update { it.copy(appLanguage = clean) }
+    }
     fun toggleVaultGridMode() = _state.update { it.copy(vaultGridMode = !it.vaultGridMode) }
     fun setSharedPdfUri(uri: Uri?) = _state.update { it.copy(sharedPdfUri = uri) }
     fun clearStatus() = _state.update { it.copy(statusMessage = null) }
