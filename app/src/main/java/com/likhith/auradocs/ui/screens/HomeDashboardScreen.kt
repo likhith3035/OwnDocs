@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Badge
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Compress
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -72,6 +73,7 @@ import com.likhith.auradocs.R
 import com.likhith.auradocs.data.AuraDocument
 import com.likhith.auradocs.data.DocMode
 import com.likhith.auradocs.docx.WordDocument
+import com.likhith.auradocs.pipeline.SmartSearchEngine
 import com.likhith.auradocs.ui.AuraDocsUiState
 import com.likhith.auradocs.ui.components.AuraHairlineCard
 import com.likhith.auradocs.ui.components.FileGlyphKind
@@ -137,15 +139,36 @@ fun HomeDashboardScreen(
     val totalPages = remember(state.documents) { state.documents.sumOf { it.pages.size } }
 
     val recentItems = remember(state.documents, state.wordDocuments, state.searchQuery, recentFilter) {
-        val scans = if (recentFilter == 1) emptyList() else state.documents
-            .filter { it.matchesQuery(state.searchQuery) }
-            .map { RecentEntry.Scan(it) }
-        val words = if (recentFilter == 2) emptyList() else state.wordDocuments
-            .filter { it.matchesQuery(state.searchQuery) }
-            .map { RecentEntry.Word(it) }
-        (scans + words)
-            .sortedWith(compareByDescending<RecentEntry> { it.pinned }.thenByDescending { it.sortTimeMs })
-            .take(12)
+        val q = state.searchQuery.trim()
+        if (q.isEmpty()) {
+            val scans = if (recentFilter == 1) emptyList() else state.documents.map { RecentEntry.Scan(it) }
+            val words = if (recentFilter == 2) emptyList() else state.wordDocuments.map { RecentEntry.Word(it) }
+            (scans + words)
+                .sortedWith(compareByDescending<RecentEntry> { it.pinned }.thenByDescending { it.sortTimeMs })
+                .take(12)
+        } else {
+            val scanHits = if (recentFilter == 1) emptyList() else SmartSearchEngine.searchDocuments(state.documents, q)
+                .map { it.score to RecentEntry.Scan(it.item) }
+            val wordHits = if (recentFilter == 2) emptyList() else SmartSearchEngine.searchWordDocuments(state.wordDocuments, q)
+                .map { it.score to RecentEntry.Word(it.item) }
+            (scanHits + wordHits)
+                .sortedByDescending { it.first }
+                .map { it.second }
+                .take(15)
+        }
+    }
+
+    val matchingTools = remember(state.searchQuery) {
+        val q = state.searchQuery.trim()
+        if (q.isEmpty()) emptyList()
+        else listOf(
+            Triple("WhatsApp Direct", "send chat number wa", onOpenWhatsAppDirect),
+            Triple("Write Document (Word)", "word docx resume letter cv", onOpenNewWordDoc),
+            Triple("Change File Type", "convert pdf word jpg png webp", onOpenConvertHub),
+            Triple("Reduce File Size", "compress small shrink kb mb exact", onOpenCompressionLab),
+            Triple("ID Card Front+Back", "aadhaar adhar pan voter license id", onOpenIdCardStudio),
+            Triple("Passport Photos & Tools", "passport bg background selfie sign merge split nup white slides", onOpenTools),
+        ).filter { (title, kw, _) -> SmartSearchEngine.matchesTool(q, title, kw) }
     }
 
     if (showAlerts) {
@@ -242,15 +265,68 @@ fun HomeDashboardScreen(
 
         if (showSearch) {
             item {
-                OutlinedTextField(
-                    value = state.searchQuery,
-                    onValueChange = onSearchChange,
-                    placeholder = { Text(appText(R.string.search_placeholder)) },
-                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = state.searchQuery,
+                        onValueChange = onSearchChange,
+                        placeholder = { Text(appText(R.string.search_placeholder)) },
+                        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                        trailingIcon = {
+                            if (state.searchQuery.isNotEmpty()) {
+                                IconButton(onClick = { onSearchChange("") }) {
+                                    Icon(Icons.Rounded.Close, contentDescription = "Clear search")
+                                }
+                            }
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (state.searchQuery.isBlank()) {
+                        Row(
+                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            listOf("Passport", "Aadhaar", "Resume", "Small PDF", "Sign", "Merge").forEach { chip ->
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = scheme.surfaceContainer,
+                                    border = BorderStroke(0.7.dp, scheme.outline.copy(alpha = 0.28f)),
+                                    modifier = Modifier.clip(RoundedCornerShape(50)).clickable { onSearchChange(chip) },
+                                ) {
+                                    Text(
+                                        chip,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = scheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                    )
+                                }
+                            }
+                        }
+                    } else if (matchingTools.isNotEmpty()) {
+                        Row(
+                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            matchingTools.forEach { (label, _, action) ->
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = OFFLINE_DOT_GREEN.copy(alpha = 0.14f),
+                                    border = BorderStroke(0.8.dp, OFFLINE_DOT_GREEN.copy(alpha = 0.55f)),
+                                    modifier = Modifier.clip(RoundedCornerShape(50)).clickable(onClick = action),
+                                ) {
+                                    Text(
+                                        "→ $label",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = scheme.onSurface,
+                                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
 

@@ -37,6 +37,7 @@ import com.likhith.auradocs.pipeline.PassportPhotoSize
 import com.likhith.auradocs.pipeline.PassportSheetPlan
 import com.likhith.auradocs.pipeline.PdfCompressionLevel
 import com.likhith.auradocs.pipeline.PdfUtilitiesEngine
+import com.likhith.auradocs.pipeline.SmartSearchEngine
 import com.likhith.auradocs.ui.screens.PdfPickerPurpose
 import com.likhith.auradocs.pipeline.PdfEngine
 import com.likhith.auradocs.pipeline.PortalPreset
@@ -113,24 +114,30 @@ data class AuraDocsUiState(
         get() = wordDocuments.firstOrNull { it.id == activeWordDocId }
 
     val filteredWordDocuments: List<WordDocument>
-        get() = wordDocuments
-            .filter { w ->
-                (activeFolder == null || w.folder == activeFolder) &&
-                    w.matchesQuery(searchQuery)
+        get() {
+            val folderFiltered = wordDocuments.filter { activeFolder == null || it.folder == activeFolder }
+            return if (searchQuery.isBlank()) {
+                folderFiltered.sortedWith(compareByDescending<WordDocument> { it.pinned }.thenByDescending { it.updatedAtMs })
+            } else {
+                SmartSearchEngine.searchWordDocuments(folderFiltered, searchQuery).map { it.item }
             }
-            .sortedWith(compareByDescending<WordDocument> { it.pinned }.thenByDescending { it.updatedAtMs })
+        }
 
     val availableFolders: List<String>
         get() = documents.map { it.folder }.filter { it.isNotBlank() }.distinct().sorted()
 
     val filteredDocuments: List<AuraDocument>
-        get() = documents
-            .filter { doc ->
+        get() {
+            val base = documents.filter { doc ->
                 (vaultFilter == null || doc.mode == vaultFilter) &&
-                    (activeFolder == null || doc.folder == activeFolder) &&
-                    doc.matchesQuery(searchQuery)
+                    (activeFolder == null || doc.folder == activeFolder)
             }
-            .sortedWith(compareByDescending<AuraDocument> { it.pinned }.thenByDescending { it.updatedAtMs })
+            return if (searchQuery.isBlank()) {
+                base.sortedWith(compareByDescending<AuraDocument> { it.pinned }.thenByDescending { it.updatedAtMs })
+            } else {
+                SmartSearchEngine.searchDocuments(base, searchQuery).map { it.item }
+            }
+        }
 }
 
 enum class ThemePreference(val label: String) {

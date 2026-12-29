@@ -40,6 +40,7 @@ import androidx.compose.material.icons.automirrored.rounded.ViewQuilt
 import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.Badge
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Compress
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Draw
@@ -107,6 +108,7 @@ import androidx.compose.ui.unit.dp
 import com.likhith.auradocs.R
 import com.likhith.auradocs.data.DocMode
 import com.likhith.auradocs.data.VaultRepository
+import com.likhith.auradocs.pipeline.SmartSearchEngine
 import com.likhith.auradocs.ui.ThemePreference
 import com.likhith.auradocs.ui.components.AuraHairlineCard
 import com.likhith.auradocs.ui.components.AuraModePill
@@ -424,7 +426,7 @@ fun ToolsScreen(
     )
 
     val q = searchQuery.trim()
-    fun matches(title: String, sub: String) = q.isEmpty() || title.contains(q, true) || sub.contains(q, true)
+    fun matches(title: String, sub: String) = SmartSearchEngine.matchesTool(q, title, sub)
     val filteredStudios = studios.filter { matches(it.title, it.subtitle) }
     val filteredPdf = pdfTools.filter { matches(it.title, it.subtitle) }
     val filteredSign = signTools.filter { matches(it.title, it.subtitle) }
@@ -469,8 +471,15 @@ fun ToolsScreen(
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    placeholder = { Text("Search tools (compress, merge, sign, word)...") },
+                    placeholder = { Text("Search tools (small, merge, sign, bg, adhar)…") },
                     leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                    trailingIcon = {
+                        if (searchQuery.isNotEmpty()) {
+                            IconButton(onClick = { searchQuery = "" }) {
+                                Icon(Icons.Rounded.Close, contentDescription = "Clear")
+                            }
+                        }
+                    },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth(),
