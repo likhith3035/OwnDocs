@@ -780,8 +780,8 @@ fun SettingsScreen(
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Privacy Guarantee", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
                     Text(
-                        "AuraDocs does not request INTERNET or All-Files-Access permissions. " +
-                            "All $documentCount document(s) stay inside your phone's private app storage until you explicitly export or share.",
+                        "All $documentCount document(s) stay inside your phone's private storage with zero cloud uploads. " +
+                            "No ads, no analytics, no All-Files-Access. Google Play Services only uses network for a one-time on-device ML Kit scanner/OCR model download.",
                         style = MaterialTheme.typography.bodySmall,
                         color = scheme.onSurfaceVariant,
                     )

@@ -228,7 +228,7 @@ fun AuraToolRow(
 }
 
 @Composable
-fun PrivacyOfflinePill(label: String = "100% Offline · Zero Cloud") {
+fun PrivacyOfflinePill(label: String = "Local-First · Zero Cloud Uploads") {
     val scheme = MaterialTheme.colorScheme
     Surface(
         shape = RoundedCornerShape(50),

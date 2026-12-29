@@ -4,10 +4,10 @@
 
 AuraDocs is designed from the ground up to be **100% private and offline-first**.
 
-## 1. Zero Data Collection & Zero Internet Permission
-- AuraDocs **does not request the Android `INTERNET` permission**.
-- We do **not** operate cloud servers, analytics, telemetry, crash reporting SDKs, advertising SDKs, or user accounts.
+## 1. Zero Document Uploads & Local-First Processing
+- AuraDocs does **not** operate cloud servers, analytics, telemetry, crash reporting SDKs, advertising SDKs, or user accounts.
 - Your scanned documents, ID cards, certificates, signatures, and Word (`.docx`) files never leave your device unless **you explicitly share or export them**.
+- **Note on `INTERNET` permission:** AuraDocs itself makes zero network requests. Google's Play Services / ML Kit AARs merge `INTERNET` and `ACCESS_NETWORK_STATE` solely to support optional one-time on-device model downloads (scanner/OCR) and Play Services IPC. Everything else — Word Studio, PDF/image compression, format conversion, signing, watermarking, redaction, encryption, and CameraX scanning — works completely offline.
 
 ## 2. Permissions Used
 - **`CAMERA`:** Used solely inside the built-in Studio Camera viewfinder to capture documents, ID cards, and passport photos.
