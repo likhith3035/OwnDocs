@@ -522,10 +522,15 @@ class AuraDocsViewModel(application: Application) : AndroidViewModel(application
 
     fun togglePinActiveDocument() {
         val doc = _state.value.activeDocument ?: return
+        togglePinDocument(doc.id)
+    }
+
+    fun togglePinDocument(docId: String) {
+        val doc = _state.value.documents.firstOrNull { it.id == docId } ?: return
         val nextPin = !doc.pinned
         viewModelScope.launch {
             updateDocument(doc.copy(pinned = nextPin, updatedAtMs = System.currentTimeMillis()))
-            _state.update { it.copy(statusMessage = if (nextPin) "Pinned to top of Vault." else "Unpinned.") }
+            _state.update { it.copy(statusMessage = if (nextPin) "Pinned to top." else "Unpinned.") }
         }
     }
 

@@ -43,6 +43,7 @@ import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.DocumentScanner
 import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AlertDialog
@@ -98,6 +99,7 @@ import com.likhith.auradocs.ui.screens.CompressionLabScreen
 import com.likhith.auradocs.ui.screens.ConvertHubScreen
 import com.likhith.auradocs.ui.screens.CropLoupeScreen
 import com.likhith.auradocs.ui.screens.DocumentEditorScreen
+import com.likhith.auradocs.ui.screens.HomeDashboardScreen
 import com.likhith.auradocs.ui.screens.PageReorderScreen
 import com.likhith.auradocs.ui.screens.RedactScreen
 import com.likhith.auradocs.ui.screens.SettingsScreen
@@ -884,7 +886,7 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
                             onCancel = { vm.openSignForPage(null) },
                             onCreateSignature = {
                                 vm.openSignForPage(null)
-                                vm.selectTab(2)
+                                vm.selectTab(3)
                             },
                             onApplyStamps = { stamps -> vm.applyStampsToPage(signingPage.id, stamps) },
                         )
@@ -976,7 +978,7 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
                             onDeleteDoc = { vm.deleteDocument(activeDoc) },
                         )
                     }
-                    state.selectedTab == 2 -> {
+                    state.selectedTab == 3 -> {
                         ToolsScreen(
                             savedSignatures = state.savedSignatures,
                             onStartScan = { mode -> launchHybridScan(mode, appending = false) },
@@ -1000,7 +1002,7 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
                             onOpenCameraStudio = { vm.openCameraStudio(true, DocMode.ID_CARD) },
                         )
                     }
-                    state.selectedTab == 3 -> {
+                    state.selectedTab == 4 -> {
                         SettingsScreen(
                             themeMode = state.themeMode,
                             documentCount = state.documents.size,
@@ -1029,7 +1031,7 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
                             },
                         )
                     }
-                    else -> {
+                    state.selectedTab == 1 -> {
                         VaultScreen(
                             state = state,
                             onScanModeChange = vm::setScanMode,
@@ -1043,7 +1045,7 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
                                 vm.setScanMode(mode)
                                 galleryPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                             },
-                            onOpenTools = { vm.selectTab(2) },
+                            onOpenTools = { vm.selectTab(3) },
                             onOpenWhatsAppDirect = { showWhatsAppChatDialog = true },
                             onOpenNewWordDoc = { showWordTemplateDialog = true },
                             onOpenCompressionLab = { vm.openCompressionLab(true) },
@@ -1066,6 +1068,38 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
                             onDeleteDocument = vm::deleteDocument,
                         )
                     }
+                    else -> {
+                        HomeDashboardScreen(
+                            state = state,
+                            onStartSmartScan = { mode -> launchHybridScan(mode, appending = false) },
+                            onOpenWhatsAppDirect = { showWhatsAppChatDialog = true },
+                            onOpenNewWordDoc = { showWordTemplateDialog = true },
+                            onOpenConvertHub = { vm.openConvertHub(true) },
+                            onOpenCompressionLab = { vm.openCompressionLab(true) },
+                            onOpenIdCardStudio = { launchHybridScan(DocMode.ID_CARD, appending = false) },
+                            onOpenTools = { vm.selectTab(3) },
+                            onOpenVault = { vm.selectTab(1) },
+                            onOpenScanDoc = { doc ->
+                                if (doc.locked) {
+                                    vm.lockManager.authenticate(
+                                        activity = hostActivity,
+                                        title = "Unlock ${doc.title}",
+                                        subtitle = "Verify to open this protected document",
+                                        onSuccess = { vm.openDocument(doc.id) },
+                                        onError = { err -> scope.launch { snackbarHostState.showSnackbar(err) } },
+                                    )
+                                } else {
+                                    vm.openDocument(doc.id)
+                                }
+                            },
+                            onOpenWordDoc = { w -> vm.openWordDocument(w.id) },
+                            onTogglePinScan = { d -> vm.togglePinDocument(d.id) },
+                            onTogglePinWord = { w -> vm.togglePinWordDocument(w.id) },
+                            onDeleteScan = vm::deleteDocument,
+                            onDeleteWord = vm::deleteWordDocument,
+                            onSearchChange = vm::setSearchQuery,
+                        )
+                    }
                 }
             }
 
@@ -1073,13 +1107,14 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
                 AuraFloatingDock(
                     selectedTab = state.selectedTab,
                     items = listOf(
-                        Triple(0, "Vault", Icons.Rounded.Folder),
-                        Triple(1, "Scan", Icons.Rounded.DocumentScanner),
-                        Triple(2, "Tools", Icons.Rounded.Build),
-                        Triple(3, "Settings", Icons.Rounded.Settings),
+                        Triple(0, "Home", Icons.Rounded.Home),
+                        Triple(1, "Vault", Icons.Rounded.Folder),
+                        Triple(2, "Scan", Icons.Rounded.DocumentScanner),
+                        Triple(3, "Tools", Icons.Rounded.Build),
+                        Triple(4, "Settings", Icons.Rounded.Settings),
                     ),
                     onSelect = { idx ->
-                        if (idx == 1) launchHybridScan(state.scanMode, appending = false)
+                        if (idx == 2) launchHybridScan(state.scanMode, appending = false)
                         else vm.selectTab(idx)
                     },
                     modifier = Modifier.align(Alignment.BottomCenter),
