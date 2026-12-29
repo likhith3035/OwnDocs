@@ -6,11 +6,16 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
+import com.likhith.auradocs.data.CropQuad
+import com.likhith.auradocs.engine.FallbackQuadDetector
+import kotlin.math.abs
+import java.util.concurrent.Executors
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -119,15 +124,43 @@ fun CameraXStudioScreen(
     var torchOn by remember { mutableStateOf(false) }
     var showGrid by remember { mutableStateOf(true) }
     var useFront by remember { mutableStateOf(false) }
+    var autoCapture by remember { mutableStateOf(false) }
+    var liveQuad by remember { mutableStateOf<CropQuad?>(null) }
+    var steadyFrames by remember { mutableStateOf(0) }
+    var lastAnalyzeMs by remember { mutableStateOf(0L) }
+    var lastAutoShotMs by remember { mutableStateOf(0L) }
     val capturedUris = remember { mutableStateListOf<Uri>() }
     var capturing by remember { mutableStateOf(false) }
+    val analyzerExec = remember { Executors.newSingleThreadExecutor() }
 
     val imageCapture = remember {
         ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY).build()
     }
     val previewView = remember { PreviewView(context) }
 
-    DisposableEffect(hasPermission, useFront, torchOn) {
+    fun fireShutter() {
+        if (!hasPermission || capturing) return
+        capturing = true
+        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        val outFile = File(context.cacheDir, "camx_${System.currentTimeMillis()}.jpg")
+        val opts = ImageCapture.OutputFileOptions.Builder(outFile).build()
+        imageCapture.takePicture(
+            opts,
+            ContextCompat.getMainExecutor(context),
+            object : ImageCapture.OnImageSavedCallback {
+                override fun onImageSaved(output: ImageCapture.OutputFileResults) {
+                    capturing = false
+                    steadyFrames = 0
+                    capturedUris.add(Uri.fromFile(outFile))
+                }
+                override fun onError(exception: ImageCaptureException) {
+                    capturing = false
+                }
+            },
+        )
+    }
+
+    DisposableEffect(hasPermission, useFront, torchOn, autoCapture, guide) {
         if (!hasPermission) return@DisposableEffect onDispose {}
         val future = ProcessCameraProvider.getInstance(context)
         val listener = Runnable {
@@ -135,8 +168,40 @@ fun CameraXStudioScreen(
                 val provider = future.get()
                 val preview = Preview.Builder().build().also { it.surfaceProvider = previewView.surfaceProvider }
                 val selector = if (useFront) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
+                val analysis = ImageAnalysis.Builder()
+                    .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                    .build().apply {
+                        setAnalyzer(analyzerExec) { proxy ->
+                            val now = System.currentTimeMillis()
+                            if (guide == CameraGuideMode.DOCUMENT && !useFront && now - lastAnalyzeMs > 280L) {
+                                lastAnalyzeMs = now
+                                runCatching {
+                                    val bmp = proxy.toBitmap()
+                                    val detected = FallbackQuadDetector.detectSafeQuad(bmp, safeMarginFraction = 0.01f)
+                                    bmp.recycle()
+                                    if (!detected.isFullFrame()) {
+                                        val prev = liveQuad
+                                        val steady = prev != null &&
+                                            abs(detected.topLeft.x - prev.topLeft.x) < 0.03f &&
+                                            abs(detected.topLeft.y - prev.topLeft.y) < 0.03f &&
+                                            abs(detected.bottomRight.x - prev.bottomRight.x) < 0.03f
+                                        liveQuad = detected
+                                        steadyFrames = if (steady) steadyFrames + 1 else 1
+                                        if (autoCapture && steadyFrames >= 3 && now - lastAutoShotMs > 2200L && !capturing) {
+                                            lastAutoShotMs = now
+                                            ContextCompat.getMainExecutor(context).execute { fireShutter() }
+                                        }
+                                    } else {
+                                        liveQuad = null
+                                        steadyFrames = 0
+                                    }
+                                }
+                            }
+                            proxy.close()
+                        }
+                    }
                 provider.unbindAll()
-                val cam = provider.bindToLifecycle(lifecycleOwner, selector, preview, imageCapture)
+                val cam = provider.bindToLifecycle(lifecycleOwner, selector, preview, imageCapture, analysis)
                 if (cam.cameraInfo.hasFlashUnit()) {
                     cam.cameraControl.enableTorch(torchOn && !useFront)
                 }
@@ -145,6 +210,7 @@ fun CameraXStudioScreen(
         future.addListener(listener, ContextCompat.getMainExecutor(context))
         onDispose {
             runCatching { future.get().unbindAll() }
+            runCatching { analyzerExec.shutdown() }
         }
     }
 
@@ -167,15 +233,28 @@ fun CameraXStudioScreen(
                 val stroke = Stroke(width = 3.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(18f, 12f)))
                 when (guide) {
                     CameraGuideMode.DOCUMENT -> {
-                        val padX = w * 0.08f
-                        val padY = h * 0.17f
-                        drawRoundRect(
-                            color = Color.White.copy(alpha = 0.85f),
-                            topLeft = Offset(padX, padY),
-                            size = Size(w - padX * 2f, h - padY * 2f),
-                            cornerRadius = CornerRadius(24f, 24f),
-                            style = Stroke(width = 2.5.dp.toPx()),
-                        )
+                        val q = liveQuad
+                        if (q != null) {
+                            val poly = androidx.compose.ui.graphics.Path().apply {
+                                moveTo(q.topLeft.x * w, q.topLeft.y * h)
+                                lineTo(q.topRight.x * w, q.topRight.y * h)
+                                lineTo(q.bottomRight.x * w, q.bottomRight.y * h)
+                                lineTo(q.bottomLeft.x * w, q.bottomLeft.y * h)
+                                close()
+                            }
+                            drawPath(poly, color = Color(0x2822C55E))
+                            drawPath(poly, color = Color(0xFF22C55E), style = Stroke(width = 3.dp.toPx()))
+                        } else {
+                            val padX = w * 0.08f
+                            val padY = h * 0.17f
+                            drawRoundRect(
+                                color = Color.White.copy(alpha = 0.85f),
+                                topLeft = Offset(padX, padY),
+                                size = Size(w - padX * 2f, h - padY * 2f),
+                                cornerRadius = CornerRadius(24f, 24f),
+                                style = Stroke(width = 2.5.dp.toPx()),
+                            )
+                        }
                     }
                     CameraGuideMode.ID_CARD -> {
                         val cw = w * 0.84f
@@ -249,7 +328,14 @@ fun CameraXStudioScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (guide == CameraGuideMode.DOCUMENT) {
+                    AuraModePill(
+                        label = if (autoCapture) "Auto ON" else "Auto",
+                        selected = autoCapture,
+                        onClick = { autoCapture = !autoCapture },
+                    )
+                }
                 CameraGuideMode.entries.forEach { mode ->
                     AuraModePill(
                         label = mode.label,
@@ -284,25 +370,7 @@ fun CameraXStudioScreen(
                         .padding(5.dp)
                         .clip(CircleShape)
                         .background(if (capturing) Color.Gray else Color.White)
-                        .clickable(enabled = hasPermission && !capturing) {
-                            capturing = true
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            val outFile = File(context.cacheDir, "camx_${System.currentTimeMillis()}.jpg")
-                            val opts = ImageCapture.OutputFileOptions.Builder(outFile).build()
-                            imageCapture.takePicture(
-                                opts,
-                                ContextCompat.getMainExecutor(context),
-                                object : ImageCapture.OnImageSavedCallback {
-                                    override fun onImageSaved(output: ImageCapture.OutputFileResults) {
-                                        capturing = false
-                                        capturedUris.add(Uri.fromFile(outFile))
-                                    }
-                                    override fun onError(exception: ImageCaptureException) {
-                                        capturing = false
-                                    }
-                                },
-                            )
-                        },
+                        .clickable(enabled = hasPermission && !capturing) { fireShutter() },
                 )
                 Button(
                     onClick = { onCaptured(capturedUris.toList()) },

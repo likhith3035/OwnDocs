@@ -281,9 +281,88 @@ object ImageFilters {
         return Bitmap.createBitmap(source, 0, 0, source.width, source.height, m, true)
     }
 
+    /** Composites a non-destructive transparent PNG markup layer (highlighter / pen / whiteout eraser). */
+    fun compositeMarkupOverlay(base: Bitmap, overlayPath: String?): Bitmap {
+        if (overlayPath.isNullOrBlank()) return base
+        val f = File(overlayPath)
+        if (!f.exists()) return base
+        val overlay = BitmapFactory.decodeFile(f.absolutePath) ?: return base
+        val mutable = base.copy(Bitmap.Config.ARGB_8888, true)
+        Canvas(mutable).drawBitmap(
+            overlay,
+            null,
+            RectF(0f, 0f, mutable.width.toFloat(), mutable.height.toFloat()),
+            Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG),
+        )
+        overlay.recycle()
+        return mutable
+    }
+
+    /**
+     * **Adaptive Illumination / Shadow Flattening** (Magic Pro — kills phone shadows & dim tube-light falloff).
+     * Estimates background lighting on a tiny blurred map, then normalizes every pixel cleanly toward white paper
+     * while preserving vivid ink, stamps, and seals.
+     */
+    fun flattenShadows(source: Bitmap): Bitmap {
+        val w = source.width
+        val h = source.height
+        val mapW = 56
+        val mapH = max(40, (mapW.toFloat() * h / w.coerceAtLeast(1)).roundToInt())
+        val small = Bitmap.createScaledBitmap(source, mapW, mapH, true)
+        val bgPixels = IntArray(mapW * mapH)
+        small.getPixels(bgPixels, 0, mapW, 0, 0, mapW, mapH)
+        small.recycle()
+
+        // Light 3x3 max/smooth pass so dark text strokes don't pull down the background estimate
+        val smoothed = IntArray(mapW * mapH)
+        for (y in 0 until mapH) {
+            for (x in 0 until mapW) {
+                var maxR = 40; var maxG = 40; var maxB = 40
+                for (dy in -1..1) {
+                    val ny = (y + dy).coerceIn(0, mapH - 1)
+                    for (dx in -1..1) {
+                        val nx = (x + dx).coerceIn(0, mapW - 1)
+                        val p = bgPixels[ny * mapW + nx]
+                        val r = Color.red(p); val g = Color.green(p); val b = Color.blue(p)
+                        if (r > maxR) maxR = r
+                        if (g > maxG) maxG = g
+                        if (b > maxB) maxB = b
+                    }
+                }
+                smoothed[y * mapW + x] = Color.rgb(maxR, maxG, maxB)
+            }
+        }
+        val bgMap = Bitmap.createBitmap(smoothed, mapW, mapH, Bitmap.Config.ARGB_8888)
+        val upscaledBg = Bitmap.createScaledBitmap(bgMap, w, h, true)
+        bgMap.recycle()
+
+        val srcPx = IntArray(w * h)
+        val bgPx = IntArray(w * h)
+        source.getPixels(srcPx, 0, w, 0, 0, w, h)
+        upscaledBg.getPixels(bgPx, 0, w, 0, 0, w, h)
+        upscaledBg.recycle()
+
+        for (i in srcPx.indices) {
+            val sp = srcPx[i]
+            val bp = bgPx[i]
+            val br = Color.red(bp).coerceAtLeast(60)
+            val bg = Color.green(bp).coerceAtLeast(60)
+            val bb = Color.blue(bp).coerceAtLeast(60)
+            val nr = ((Color.red(sp) * 246) / br).coerceIn(0, 255)
+            val ng = ((Color.green(sp) * 246) / bg).coerceIn(0, 255)
+            val nb = ((Color.blue(sp) * 246) / bb).coerceIn(0, 255)
+            srcPx[i] = Color.rgb(nr, ng, nb)
+        }
+        val flat = Bitmap.createBitmap(srcPx, w, h, Bitmap.Config.ARGB_8888)
+        val crisp = applyColorMatrix(flat, contrast = 1.16f, brightness = 6f, saturation = 1.18f)
+        flat.recycle()
+        return crisp
+    }
+
     fun applyFilter(source: Bitmap, preset: FilterPreset): Bitmap {
         return when (preset) {
             FilterPreset.ORIGINAL -> source.copy(Bitmap.Config.ARGB_8888, false)
+            FilterPreset.MAGIC_PRO -> flattenShadows(source)
             FilterPreset.CERTIFICATE_COLOR -> applyColorMatrix(
                 source = source,
                 // Gentle paper brightening + slight contrast + vivid saturation to preserve seals, stamps & blue ink!

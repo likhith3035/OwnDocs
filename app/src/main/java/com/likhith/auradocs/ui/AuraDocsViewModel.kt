@@ -76,6 +76,7 @@ data class AuraDocsUiState(
     val redactingPageId: String? = null,
     val watermarkingPageId: String? = null,
     val textStampingPageId: String? = null,
+    val annotatingPageId: String? = null,
     val reorderSheetOpen: Boolean = false,
     val vaultGridMode: Boolean = true,
     val sharedPdfUri: Uri? = null,
@@ -674,7 +675,10 @@ class AuraDocsViewModel(application: Application) : AndroidViewModel(application
         it.copy(watermarkingPageId = pageId, croppingPageId = null, signingPageId = null, redactingPageId = null, textStampingPageId = null)
     }
     fun openTextStampForPage(pageId: String?) = _state.update {
-        it.copy(textStampingPageId = pageId, croppingPageId = null, signingPageId = null, redactingPageId = null, watermarkingPageId = null)
+        it.copy(textStampingPageId = pageId, croppingPageId = null, signingPageId = null, redactingPageId = null, watermarkingPageId = null, annotatingPageId = null)
+    }
+    fun openAnnotateForPage(pageId: String?) = _state.update {
+        it.copy(annotatingPageId = pageId, croppingPageId = null, signingPageId = null, redactingPageId = null, watermarkingPageId = null, textStampingPageId = null)
     }
     fun setReorderSheetOpen(open: Boolean) = _state.update { it.copy(reorderSheetOpen = open) }
 
@@ -857,6 +861,55 @@ class AuraDocsViewModel(application: Application) : AndroidViewModel(application
                     busy = false,
                     statusMessage = if (stamps.isEmpty()) "Text stamps cleared." else "Saved ${stamps.size} text stamp(s).",
                 )
+            }
+        }
+    }
+
+    fun applyMarkupOverlayToPage(pageId: String, overlayBitmap: Bitmap) {
+        val doc = _state.value.activeDocument ?: return
+        val idx = doc.pages.indexOfFirst { it.id == pageId }
+        if (idx < 0) return
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true, annotatingPageId = null) }
+            val path = repository.saveMarkupOverlay(pageId, overlayBitmap)
+            overlayBitmap.recycle()
+            val updatedPage = repository.rerenderPage(doc.pages[idx], newMarkupOverlayPath = path)
+            val newPages = doc.pages.toMutableList().apply { set(idx, updatedPage) }
+            updateDocument(doc.copy(pages = newPages, updatedAtMs = System.currentTimeMillis()))
+            _state.update { it.copy(busy = false, statusMessage = "Annotation saved (non-destructive).") }
+        }
+    }
+
+    fun clearMarkupOverlayOnPage(pageId: String) {
+        val doc = _state.value.activeDocument ?: return
+        val idx = doc.pages.indexOfFirst { it.id == pageId }
+        if (idx < 0) return
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true, annotatingPageId = null) }
+            val updatedPage = repository.rerenderPage(doc.pages[idx], newMarkupOverlayPath = null)
+            val newPages = doc.pages.toMutableList().apply { set(idx, updatedPage) }
+            updateDocument(doc.copy(pages = newPages, updatedAtMs = System.currentTimeMillis()))
+            _state.update { it.copy(busy = false, statusMessage = "Markup cleared.") }
+        }
+    }
+
+    fun splitActiveBookPage() {
+        val doc = _state.value.activeDocument ?: return
+        val idx = _state.value.activePageIndex.coerceIn(0, (doc.pages.size - 1).coerceAtLeast(0))
+        val page = doc.pages.getOrNull(idx) ?: return
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true, statusMessage = "Splitting 2-page book spread...") }
+            runCatching {
+                val (leftPage, rightPage) = repository.splitBookSpread(page)
+                val newPages = doc.pages.toMutableList().apply {
+                    removeAt(idx)
+                    add(idx, rightPage)
+                    add(idx, leftPage)
+                }
+                updateDocument(doc.copy(pages = newPages, updatedAtMs = System.currentTimeMillis()))
+                _state.update { it.copy(busy = false, activePageIndex = idx, statusMessage = "Split into Left & Right pages!") }
+            }.onFailure { err ->
+                _state.update { it.copy(busy = false, statusMessage = "Split failed: ${err.message}") }
             }
         }
     }

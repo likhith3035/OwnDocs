@@ -90,6 +90,9 @@ import com.likhith.auradocs.ui.components.AuraHairlineCard
 import com.likhith.auradocs.ui.components.WHATSAPP_GREEN
 import com.likhith.auradocs.ui.components.WhatsAppDirectDialog
 import com.likhith.auradocs.ui.components.WhatsAppIcon
+import com.likhith.auradocs.pipeline.ExtractedFieldType
+import com.likhith.auradocs.pipeline.SmartFieldExtractor
+import com.likhith.auradocs.ui.screens.AnnotateScreen
 import com.likhith.auradocs.ui.screens.CameraXStudioScreen
 import com.likhith.auradocs.ui.screens.CompressionLabScreen
 import com.likhith.auradocs.ui.screens.ConvertHubScreen
@@ -332,11 +335,12 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
     val redactingPage = activeDoc?.pages?.firstOrNull { it.id == state.redactingPageId }
     val watermarkingPage = activeDoc?.pages?.firstOrNull { it.id == state.watermarkingPageId }
     val textStampingPage = activeDoc?.pages?.firstOrNull { it.id == state.textStampingPageId }
+    val annotatingPage = activeDoc?.pages?.firstOrNull { it.id == state.annotatingPageId }
     val hasFullscreenOverlay =
         activeDoc != null || activeWordDoc != null || state.compressionLabOpen || state.convertHubOpen ||
             state.cameraStudioOpen ||
             croppingPage != null || signingPage != null ||
-            redactingPage != null || watermarkingPage != null || textStampingPage != null || state.reorderSheetOpen
+            redactingPage != null || watermarkingPage != null || textStampingPage != null || annotatingPage != null || state.reorderSheetOpen
 
     // Never drop straight to mobile Home — navigate back cleanly and ask Yes/No at root.
     BackHandler {
@@ -358,6 +362,7 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
             redactingPage != null -> vm.openRedactForPage(null)
             watermarkingPage != null -> vm.openWatermarkForPage(null)
             textStampingPage != null -> vm.openTextStampForPage(null)
+            annotatingPage != null -> vm.openAnnotateForPage(null)
             state.reorderSheetOpen -> vm.setReorderSheetOpen(false)
             activeWordDoc != null -> vm.openWordDocument(null)
             state.compressionLabOpen -> vm.openCompressionLab(false)
@@ -555,18 +560,57 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
         }
     }
 
-    // Extracted OCR text dialog (Copy / Share)
+    // Extracted OCR text dialog with Smart Field chips (1-tap Copy Phone / Email / PAN / IFSC / UPI / WhatsApp!)
     state.ocrSheetText?.let { text ->
+        val smartFields = remember(text) { SmartFieldExtractor.extractAll(text) }
         AlertDialog(
             onDismissRequest = vm::clearOcrSheet,
             title = { Text("Extracted Text (${state.ocrScript.label})", fontWeight = FontWeight.Bold) },
             text = {
-                SelectionContainer {
-                    Text(
-                        text = text,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-                    )
+                Column(
+                    modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    if (smartFields.isNotEmpty()) {
+                        Text("DETECTED FIELDS (TAP TO COPY)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        smartFields.forEach { field ->
+                            AuraHairlineCard(
+                                onClick = {
+                                    val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                    cb.setPrimaryClip(ClipData.newPlainText(field.type.label, field.value))
+                                    scope.launch { snackbarHostState.showSnackbar("Copied ${field.type.label}: ${field.value}") }
+                                },
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 7.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(field.type.label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(field.value, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                                    }
+                                    if (field.type == ExtractedFieldType.PHONE) {
+                                        androidx.compose.material3.IconButton(
+                                            onClick = {
+                                                vm.clearOcrSheet()
+                                                vm.openWhatsAppDirectChat(field.value, "")
+                                            },
+                                            modifier = Modifier.size(32.dp),
+                                        ) {
+                                            WhatsAppIcon(size = 18.dp, tint = WHATSAPP_GREEN)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    SelectionContainer {
+                        Text(
+                            text = text,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
                 }
             },
             confirmButton = {
@@ -761,6 +805,7 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
                 redactingPage != null -> "redact-${redactingPage.id}"
                 watermarkingPage != null -> "wm-${watermarkingPage.id}"
                 textStampingPage != null -> "txt-${textStampingPage.id}"
+                annotatingPage != null -> "annot-${annotatingPage.id}"
                 state.reorderSheetOpen && activeDoc != null -> "reorder-${activeDoc.id}"
                 activeDoc != null -> "doc-${activeDoc.id}"
                 else -> "tab-${state.selectedTab}"
@@ -866,6 +911,14 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
                             onApply = { stamps -> vm.applyTextStampsToPage(textStampingPage.id, stamps) },
                         )
                     }
+                    annotatingPage != null -> {
+                        AnnotateScreen(
+                            page = annotatingPage,
+                            onCancel = { vm.openAnnotateForPage(null) },
+                            onClearOverlay = { vm.clearMarkupOverlayOnPage(annotatingPage.id) },
+                            onApply = { bmp -> vm.applyMarkupOverlayToPage(annotatingPage.id, bmp) },
+                        )
+                    }
                     state.reorderSheetOpen && activeDoc != null -> {
                         PageReorderScreen(
                             doc = activeDoc,
@@ -903,6 +956,8 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
                             onOpenCrop = { vm.openCropForPage(it.id) },
                             onOpenSign = { vm.openSignForPage(it.id) },
                             onOpenTextStamp = { vm.openTextStampForPage(it.id) },
+                            onOpenAnnotate = { vm.openAnnotateForPage(it.id) },
+                            onSplitBookSpread = vm::splitActiveBookPage,
                             onOpenRedact = { vm.openRedactForPage(it.id) },
                             onOpenWatermark = { vm.openWatermarkForPage(it.id) },
                             onOpenReorder = { vm.setReorderSheetOpen(true) },

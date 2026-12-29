@@ -37,6 +37,7 @@ import androidx.compose.material.icons.automirrored.rounded.TextSnippet
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Badge
+import androidx.compose.material.icons.rounded.Brush
 import androidx.compose.material.icons.rounded.Compare
 import androidx.compose.material.icons.rounded.Compress
 import androidx.compose.material.icons.rounded.Crop
@@ -133,6 +134,8 @@ fun DocumentEditorScreen(
     onOpenCrop: (ScanPage) -> Unit,
     onOpenSign: (ScanPage) -> Unit,
     onOpenTextStamp: (ScanPage) -> Unit,
+    onOpenAnnotate: (ScanPage) -> Unit,
+    onSplitBookSpread: () -> Unit,
     onOpenRedact: (ScanPage) -> Unit,
     onOpenWatermark: (ScanPage) -> Unit,
     onOpenReorder: () -> Unit,
@@ -536,6 +539,11 @@ fun DocumentEditorScreen(
                         onClick = { showOverflowMenu = false; onToggleLock() },
                     )
                     DropdownMenuItem(
+                        text = { Text("Split 2-Page Book Spread") },
+                        leadingIcon = { Icon(Icons.Rounded.GridView, contentDescription = null) },
+                        onClick = { showOverflowMenu = false; onSplitBookSpread() },
+                    )
+                    DropdownMenuItem(
                         text = { Text("Print PDF") },
                         leadingIcon = { Icon(Icons.Rounded.Print, contentDescription = null) },
                         onClick = { showOverflowMenu = false; onPrintDoc() },
@@ -833,6 +841,7 @@ fun DocumentEditorScreen(
                         EditorActionChip(Icons.Rounded.Crop, "Crop") { onOpenCrop(activePage) }
                         EditorActionChip(Icons.Rounded.Draw, "Sign", activeDot = activePage.stamps.isNotEmpty()) { onOpenSign(activePage) }
                         EditorActionChip(Icons.Rounded.TextFields, "Text", activeDot = activePage.textStamps.isNotEmpty()) { onOpenTextStamp(activePage) }
+                        EditorActionChip(Icons.Rounded.Brush, "Annotate", activeDot = activePage.markupOverlayPath != null) { onOpenAnnotate(activePage) }
                         EditorActionChip(Icons.Rounded.VisibilityOff, "Mask", activeDot = activePage.redactions.isNotEmpty()) { onOpenRedact(activePage) }
                         EditorActionChip(Icons.AutoMirrored.Rounded.BrandingWatermark, "Mark", activeDot = activePage.watermark != null) { onOpenWatermark(activePage) }
                         EditorActionChip(Icons.Rounded.Tune, "Tune", activeDot = !activePage.adjustments.isNeutral()) { showTunePanel = !showTunePanel }

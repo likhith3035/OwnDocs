@@ -98,7 +98,6 @@ class VaultRepository(private val context: Context) {
         )
     }
 
-    /** Re-renders a page non-destructively from its untouched original snap. */
     suspend fun rerenderPage(
         page: ScanPage,
         newQuad: CropQuad = page.quad,
@@ -109,13 +108,15 @@ class VaultRepository(private val context: Context) {
         newTextStamps: List<TextStamp> = page.textStamps,
         newRedactions: List<RedactBox> = page.redactions,
         newWatermark: WatermarkConfig? = page.watermark,
+        newMarkupOverlayPath: String? = page.markupOverlayPath,
     ): ScanPage = withContext(Dispatchers.IO) {
         val orig = File(page.originalPath)
         val src = ImageFilters.decodeUprightBitmap(context, Uri.fromFile(orig), maxDimension = 2200)
             ?: return@withContext page
         val base = ImageFilters.applyPipeline(src, newQuad, newFilter, newRotationDeg)
         val tuned = ImageFilters.applyAdjustments(base, newAdjustments)
-        val redacted = ImageFilters.applyRedactions(tuned, newRedactions)
+        val marked = ImageFilters.compositeMarkupOverlay(tuned, newMarkupOverlayPath)
+        val redacted = ImageFilters.applyRedactions(marked, newRedactions)
         val signed = ImageFilters.compositeStamps(redacted, newStamps)
         val texted = ImageFilters.compositeTextStamps(signed, newTextStamps)
         val rendered = ImageFilters.applyWatermark(texted, newWatermark)
@@ -126,7 +127,8 @@ class VaultRepository(private val context: Context) {
         if (rendered !== texted) rendered.recycle()
         if (texted !== signed) texted.recycle()
         if (signed !== redacted) signed.recycle()
-        if (redacted !== tuned) redacted.recycle()
+        if (redacted !== marked) redacted.recycle()
+        if (marked !== tuned) marked.recycle()
         if (tuned !== base) tuned.recycle()
         if (base !== src) base.recycle()
         src.recycle()
@@ -140,7 +142,47 @@ class VaultRepository(private val context: Context) {
             textStamps = newTextStamps,
             redactions = newRedactions,
             watermark = newWatermark,
+            markupOverlayPath = newMarkupOverlayPath,
         )
+    }
+
+    suspend fun saveMarkupOverlay(pageId: String, bitmap: Bitmap): String = withContext(Dispatchers.IO) {
+        val outFile = File(pagesDir, "${pageId}_markup.png")
+        FileOutputStream(outFile).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        outFile.absolutePath
+    }
+
+    /**
+     * **2-Page Book Spread Auto-Split**: splits a wide/landscape page down the center spine
+     * into two crisp independent pages (Left Page + Right Page).
+     */
+    suspend fun splitBookSpread(page: ScanPage): Pair<ScanPage, ScanPage> = withContext(Dispatchers.IO) {
+        val src = android.graphics.BitmapFactory.decodeFile(page.processedPath)
+            ?: android.graphics.BitmapFactory.decodeFile(page.originalPath)
+            ?: error("Could not decode page")
+        val halfW = (src.width / 2).coerceAtLeast(100)
+        val leftBmp = Bitmap.createBitmap(src, 0, 0, halfW, src.height)
+        val rightBmp = Bitmap.createBitmap(src, halfW, 0, src.width - halfW, src.height)
+        src.recycle()
+
+        fun persistHalf(bmp: Bitmap, suffix: String): ScanPage {
+            val newId = UUID.randomUUID().toString()
+            val origF = File(pagesDir, "${newId}_orig.jpg")
+            val procF = File(pagesDir, "${newId}_proc.jpg")
+            FileOutputStream(origF).use { bmp.compress(Bitmap.CompressFormat.JPEG, 94, it) }
+            FileOutputStream(procF).use { bmp.compress(Bitmap.CompressFormat.JPEG, 92, it) }
+            bmp.recycle()
+            return ScanPage(
+                id = newId,
+                originalPath = origF.absolutePath,
+                processedPath = procF.absolutePath,
+                filter = FilterPreset.ORIGINAL,
+                label = suffix,
+            )
+        }
+        val leftPage = persistHalf(leftBmp, "${page.label} (L)".trim())
+        val rightPage = persistHalf(rightBmp, "${page.label} (R)".trim())
+        leftPage to rightPage
     }
 
     /** Creates an independent deep copy of a page (so duplicating/copying across docs never breaks files on delete). */

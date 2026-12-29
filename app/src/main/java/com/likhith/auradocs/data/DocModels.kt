@@ -14,6 +14,7 @@ enum class DocMode(val label: String, val shortLabel: String) {
 /** Non-destructive enhancement filters (original photo is always kept until user deletes it). */
 @Serializable
 enum class FilterPreset(val label: String) {
+    MAGIC_PRO("Magic Pro"),
     CERTIFICATE_COLOR("Certificate"),
     CRISP_TEXT("Crisp Text"),
     CLEAN_BW("Clean B&W"),
@@ -157,7 +158,10 @@ data class ScanPage(
     val textStamps: List<TextStamp> = emptyList(),
     val adjustments: ImageAdjustments = ImageAdjustments(),
     val redactions: List<RedactBox> = emptyList(),
+    /** Optional anti-misuse diagonal tiled watermark. */
     val watermark: WatermarkConfig? = null,
+    /** Optional non-destructive transparent PNG overlay for Highlighter / Pen / Whiteout Retouch. */
+    val markupOverlayPath: String? = null,
     val ocrText: String = "",
 )
 
