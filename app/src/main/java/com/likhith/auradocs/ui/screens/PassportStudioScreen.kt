@@ -39,24 +39,38 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.Undo
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.AutoFixHigh
+import androidx.compose.material.icons.rounded.Brush
 import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.CenterFocusStrong
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Compare
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.PersonOutline
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -77,6 +91,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
@@ -112,21 +127,23 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.roundToInt
 
-private enum class PassportTouchMode(val label: String) {
-    PAN("Move / Pinch"),
-    ERASE("Erase BG"),
-    RESTORE("Restore"),
+private enum class PassportControlTab(val label: String, val icon: ImageVector) {
+    ADJUST("Adjust", Icons.Rounded.Tune),
+    BRUSH("Erase BG", Icons.Rounded.Brush),
+    RETOUCH("Retouch", Icons.Rounded.AutoAwesome),
 }
 
+private val MATTE_EMERALD = Color(0xFF16A34A)
+
 /**
- * **Offline Passport Photo Studio** — Beats Photoshop & online portals on your phone:
- * - **Full-res Selfie capture** (runtime `CAMERA` permission + `FileProvider` `TakePicture`, zero crash!)
- * - **Hybrid BG Removal:** bundled ML Kit Selfie Segmentation (`1280px` offline neural mask) +
- *   pure-Kotlin corner-matte fallback + hair-edge color-spill cleanup
- * - **GPU-accelerated 120 Hz pinch-to-zoom & smooth drag** (never restarts `pointerInput` mid-gesture!)
- * - **Faithful Clarity / Unsharp Mask** + **Face Brightness Lift** + **honest Blur warning**
- * - **Manual Touch-Up Brush (`Erase BG` / `Restore`)** + plain White / Sky Blue / Studio Blue backgrounds
- * - **Generate `2`, `4`, `6`, or `8` copies** on **4×6"** or **A4** with dashed cut guides
+ * **Flagship Offline Passport Photo Studio**
+ * - Full-res camera capture (`CAMERA` runtime permission + `FileProvider`) & Gallery picker
+ * - Hybrid offline BG removal (`1280px` ML Kit Selfie Segmentation + corner-matte fallback)
+ * - Right-side floating vertical rail (**`Guide`**, **`Reset`**, **`Compare`**)
+ * - **120 Hz GPU pinch-to-zoom & smooth drag** (never restarts `pointerInput` mid-gesture)
+ * - **4 crisp live-readout sliders** (`Zoom`, `Brightness`, `Clarity`, `Saturation`)
+ * - **`Erase BG` / `Restore` brush** with live cursor + **1-tap `Retouch` presets**
+ * - **`2 / 4 / 6 / 8` printable sheet builder** (`4×6"` & `A4`, dashed cut guides, `PDF`, `JPG`, `≤50/200 KB`, `WhatsApp`)
  */
 @Composable
 fun PassportStudioScreen(
@@ -149,33 +166,43 @@ fun PassportStudioScreen(
     var isBlurry by remember { mutableStateOf(false) }
     var cameraNotice by remember { mutableStateOf<String?>(null) }
     var pendingCaptureFile by remember { mutableStateOf<File?>(null) }
+    var showTipsDialog by remember { mutableStateOf(false) }
+    var showChangeMenu by remember { mutableStateOf(false) }
 
-    var activeTab by remember { mutableIntStateOf(0) } // 0 = Edit & BG, 1 = Print Sheet (2/4/6/8)
+    var activeTab by remember { mutableIntStateOf(0) } // 0 = BG & Retouch, 1 = Sheet (2/4/6/8)
+    var controlTab by remember { mutableStateOf(PassportControlTab.ADJUST) }
+    var brushErase by remember { mutableStateOf(true) }
+
     var bgPreset by remember { mutableStateOf(PassportBgPreset.WHITE) }
     var photoSize by remember { mutableStateOf(PassportPhotoSize.INDIA_35X45) }
     var paper by remember { mutableStateOf(PassportPaper.PHOTO_4X6) }
     var copyCount by remember { mutableIntStateOf(8) }
+
     var brightness by remember { mutableFloatStateOf(0f) }
-    var clarity by remember { mutableFloatStateOf(0.28f) } // Gentle faithful default clarity boost
+    var clarity by remember { mutableFloatStateOf(0.28f) }
+    var saturation by remember { mutableFloatStateOf(1.0f) }
     var zoom by remember { mutableFloatStateOf(1.0f) }
     var panX by remember { mutableFloatStateOf(0f) }
     var panY by remember { mutableFloatStateOf(0f) }
+
     var showGuide by remember { mutableStateOf(true) }
-    var touchMode by remember { mutableStateOf(PassportTouchMode.PAN) }
+    var compareOriginal by remember { mutableStateOf(false) }
     var brushSize by remember { mutableFloatStateOf(0.055f) }
     var brushCursor by remember { mutableStateOf<Offset?>(null) }
     var frameBoxSize by remember { mutableStateOf(IntSize(1, 1)) }
 
-    // Keep latest values readable inside long-lived pointerInput without restarting gestures!
+    // Keep latest values readable inside long-lived pointerInput without restarting gestures
     val latestZoom by rememberUpdatedState(zoom)
     val latestPanX by rememberUpdatedState(panX)
     val latestPanY by rememberUpdatedState(panY)
     val latestBrushSize by rememberUpdatedState(brushSize)
+    val latestBrushErase by rememberUpdatedState(brushErase)
     val latestMask by rememberUpdatedState(editableMask)
 
     fun processBitmap(bmp: Bitmap) {
         sourceBitmap = bmp
         cameraNotice = null
+        compareOriginal = false
         segmenting = true
         zoom = 1.0f; panX = 0f; panY = 0f
         scope.launch {
@@ -189,7 +216,6 @@ fun PassportStudioScreen(
         }
     }
 
-    // Auto-load initial scan page if opened from Document Editor
     LaunchedEffect(initialSourcePath) {
         if (initialSourcePath != null && File(initialSourcePath).exists()) {
             val loaded = withContext(Dispatchers.IO) { decodeWithExif(File(initialSourcePath)) }
@@ -208,7 +234,6 @@ fun PassportStudioScreen(
         }
     }
 
-    // Full-resolution camera capture into cacheDir/exports (matches res/xml/file_paths.xml!)
     val takePictureLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.TakePicture(),
     ) { success: Boolean ->
@@ -237,11 +262,8 @@ fun PassportStudioScreen(
     val cameraPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted: Boolean ->
-        if (granted) {
-            launchFullResCamera()
-        } else {
-            cameraNotice = "Camera permission is required to take a selfie. You can also pick from Gallery."
-        }
+        if (granted) launchFullResCamera()
+        else cameraNotice = "Camera permission is required to take a selfie. You can also pick from Gallery."
     }
 
     fun requestAndLaunchSelfie() {
@@ -252,9 +274,9 @@ fun PassportStudioScreen(
         else cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
     }
 
-    // Recompute composited portrait cleanly on background thread (debounced for silky sliders!)
+    // Recompute composited portrait cleanly on background thread (debounced for silky sliders)
     var composited by remember { mutableStateOf<Bitmap?>(null) }
-    LaunchedEffect(cutout, maskRevision, bgPreset, brightness, clarity) {
+    LaunchedEffect(cutout, maskRevision, bgPreset, brightness, clarity, saturation) {
         val c = cutout
         val m = editableMask
         if (c != null && m != null) {
@@ -266,6 +288,7 @@ fun PassportStudioScreen(
                     bgPreset = bgPreset,
                     brightness = brightness,
                     clarity = clarity,
+                    saturation = saturation,
                 )
             }
         } else {
@@ -273,7 +296,8 @@ fun PassportStudioScreen(
         }
     }
 
-    val compositedImageBitmap = remember(composited) { composited?.asImageBitmap() }
+    val displayBitmap = if (compareOriginal && cutout != null) cutout!!.source else composited
+    val displayImageBitmap = remember(displayBitmap) { displayBitmap?.asImageBitmap() }
     val sheetPlan = remember(copyCount, photoSize, paper) {
         PassportSheetLayout.computePlan(copyCount, photoSize, paper)
     }
@@ -284,12 +308,31 @@ fun PassportStudioScreen(
         return PassportBackgroundEngine.renderFramedPortrait(comp, photoSize, bg, zoom, panX, panY)
     }
 
+    if (showTipsDialog) {
+        AlertDialog(
+            onDismissRequest = { showTipsDialog = false },
+            title = { Text("Passport Photo Guide", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("• Face centered inside the green oval; eyes aligned with the dashed horizontal line.", style = MaterialTheme.typography.bodySmall)
+                    Text("• Keep a neutral expression, ears visible, and avoid harsh side shadows or glasses glare.", style = MaterialTheme.typography.bodySmall)
+                    Text("• Use Pure White for India Passport, US Visa & Schengen; Sky/Studio Blue for college/exam IDs.", style = MaterialTheme.typography.bodySmall)
+                    Text("• Use Erase BG / Restore brush to polish hair edges or collars, and Compare to check the original.", style = MaterialTheme.typography.bodySmall)
+                    Text("• Print 4×6\" sheets at 100% scale (no fit-to-page) for exact physical millimeter size.", style = MaterialTheme.typography.bodySmall)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showTipsDialog = false }) { Text("Got it") }
+            },
+        )
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(scheme.background),
     ) {
-        // Top Header
+        // ── Top Header ──
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -300,24 +343,50 @@ fun PassportStudioScreen(
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = scheme.onBackground)
             }
             Column(modifier = Modifier.weight(1f)) {
-                Text("Passport Studio", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = scheme.onBackground)
+                Text("Passport Studio", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = scheme.onBackground)
                 Text(
                     when {
                         segmenting -> "Removing background offline..."
                         cutout?.usedMlKit == true -> "Hybrid AI Cutout · ${photoSize.label} · 1280px"
-                        cutout != null -> "Color Matte Fallback · Use brush to refine"
-                        else -> "Full-res selfie or photo → 2, 4, 6 or 8 copies"
+                        cutout != null -> "Color Matte Fallback · Refine with brush"
+                        else -> "Selfie or photo → 2, 4, 6 or 8 copies"
                     },
                     style = MaterialTheme.typography.labelSmall,
                     color = if (cutout?.usedMlKit == true) OFFLINE_DOT_GREEN else scheme.onSurfaceVariant,
                 )
             }
+            IconButton(onClick = { showTipsDialog = true }, modifier = Modifier.size(36.dp)) {
+                Icon(Icons.AutoMirrored.Rounded.HelpOutline, contentDescription = "Passport tips", tint = scheme.onSurfaceVariant, modifier = Modifier.size(21.dp))
+            }
             if (sourceBitmap != null) {
-                OutlinedButton(
-                    onClick = { galleryPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                    shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                ) { Text("Change", style = MaterialTheme.typography.labelMedium) }
+                Spacer(Modifier.width(4.dp))
+                Box {
+                    OutlinedButton(
+                        onClick = { showChangeMenu = true },
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(0.8.dp, scheme.outline.copy(alpha = 0.38f)),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
+                        modifier = Modifier.height(34.dp),
+                    ) {
+                        Text("Change", style = MaterialTheme.typography.labelMedium, color = scheme.onSurface)
+                        Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(16.dp), tint = scheme.onSurfaceVariant)
+                    }
+                    DropdownMenu(expanded = showChangeMenu, onDismissRequest = { showChangeMenu = false }) {
+                        DropdownMenuItem(
+                            text = { Text("Take Selfie") },
+                            leadingIcon = { Icon(Icons.Rounded.CameraAlt, contentDescription = null) },
+                            onClick = { showChangeMenu = false; requestAndLaunchSelfie() },
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Pick from Gallery") },
+                            leadingIcon = { Icon(Icons.Rounded.PhotoLibrary, contentDescription = null) },
+                            onClick = {
+                                showChangeMenu = false
+                                galleryPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                            },
+                        )
+                    }
+                }
             }
         }
 
@@ -392,21 +461,23 @@ fun PassportStudioScreen(
             return@Column
         }
 
-        // Mode switcher pills
+        // ── Stepper Pills (Matte Emerald Discipline) ──
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = PAGE_GUTTER, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            AuraModePill(
+            PassportStepperPill(
+                icon = Icons.Rounded.PersonOutline,
                 label = "1. BG & Retouch",
                 selected = activeTab == 0,
                 onClick = { activeTab = 0 },
                 modifier = Modifier.weight(1f),
             )
-            AuraModePill(
-                label = "2. Sheet (${copyCount}x)",
+            PassportStepperPill(
+                icon = Icons.Rounded.GridView,
+                label = "2. Sheet (${copyCount}×)",
                 selected = activeTab == 1,
                 onClick = { activeTab = 1 },
                 modifier = Modifier.weight(1f),
@@ -440,36 +511,36 @@ fun PassportStudioScreen(
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(horizontal = PAGE_GUTTER, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (activeTab == 0) {
-                // Buttery 120Hz GPU-accelerated Live Passport Preview
+                // ── Canvas + Floating Vertical Right Tool Rail (Guide · Reset · Compare) ──
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(324.dp)
+                        .height(312.dp)
                         .clip(RoundedCornerShape(16.dp))
                         .background(scheme.surfaceContainerLow)
-                        .border(0.8.dp, scheme.outline.copy(alpha = 0.28f), RoundedCornerShape(16.dp)),
-                    contentAlignment = Alignment.Center,
+                        .border(0.75.dp, scheme.outline.copy(alpha = 0.28f), RoundedCornerShape(16.dp)),
                 ) {
                     val aspect = photoSize.widthMm / photoSize.heightMm
+                    val brushActive = controlTab == PassportControlTab.BRUSH && !compareOriginal
                     Box(
                         modifier = Modifier
-                            .padding(14.dp)
-                            .height(296.dp)
+                            .align(Alignment.Center)
+                            .padding(end = 52.dp, start = 12.dp, top = 12.dp, bottom = 12.dp)
+                            .height(288.dp)
                             .aspectRatio(aspect)
                             .clip(RoundedCornerShape(6.dp))
                             .background(Color(bgPreset.colorArgb ?: android.graphics.Color.WHITE))
-                            .border(1.dp, Color.White.copy(alpha = 0.5f), RoundedCornerShape(6.dp))
+                            .border(0.8.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
                             .onSizeChanged { frameBoxSize = it }
-                            // IMPORTANT: Never key pointerInput on zoom/pan/brushSize — keeps dragging 100% lag-free!
-                            .pointerInput(touchMode, cutout) {
-                                if (touchMode == PassportTouchMode.PAN) {
+                            // Stable pointerInput keys = silky 120Hz dragging & pinch-to-zoom!
+                            .pointerInput(brushActive, cutout) {
+                                if (!brushActive) {
                                     detectTransformGestures { _, pan, gestureZoom, _ ->
-                                        val nextZoom = (latestZoom * gestureZoom).coerceIn(0.8f, 3.0f)
-                                        zoom = nextZoom
+                                        zoom = (latestZoom * gestureZoom).coerceIn(0.8f, 3.0f)
                                         val w = size.width.toFloat().coerceAtLeast(1f)
                                         val h = size.height.toFloat().coerceAtLeast(1f)
                                         panX = (latestPanX + pan.x / w).coerceIn(-0.75f, 0.75f)
@@ -506,7 +577,7 @@ fun PassportStudioScreen(
                                                 normX = nx,
                                                 normY = ny,
                                                 radiusFrac = latestBrushSize / z.coerceAtLeast(1f),
-                                                erase = touchMode == PassportTouchMode.ERASE,
+                                                erase = latestBrushErase,
                                             )
                                             maskRevision++
                                         },
@@ -514,10 +585,10 @@ fun PassportStudioScreen(
                                 }
                             },
                     ) {
-                        if (compositedImageBitmap != null) {
+                        if (displayImageBitmap != null) {
                             Image(
-                                bitmap = compositedImageBitmap,
-                                contentDescription = "Passport preview",
+                                bitmap = displayImageBitmap,
+                                contentDescription = if (compareOriginal) "Original" else "Passport preview",
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -531,10 +602,10 @@ fun PassportStudioScreen(
                         }
                         if (showGuide || brushCursor != null) {
                             Canvas(modifier = Modifier.fillMaxSize()) {
-                                if (showGuide) {
+                                if (showGuide && !compareOriginal) {
                                     val dash = Stroke(
-                                        width = 1.5.dp.toPx(),
-                                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 7f)),
+                                        width = 1.4.dp.toPx(),
+                                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(9f, 7f)),
                                     )
                                     drawOval(
                                         color = OFFLINE_DOT_GREEN.copy(alpha = 0.85f),
@@ -543,7 +614,7 @@ fun PassportStudioScreen(
                                         style = dash,
                                     )
                                     drawLine(
-                                        color = OFFLINE_DOT_GREEN.copy(alpha = 0.6f),
+                                        color = OFFLINE_DOT_GREEN.copy(alpha = 0.55f),
                                         start = Offset(0f, size.height * 0.42f),
                                         end = Offset(size.width, size.height * 0.42f),
                                         strokeWidth = 1.dp.toPx(),
@@ -553,12 +624,27 @@ fun PassportStudioScreen(
                                 brushCursor?.let { pos ->
                                     val r = (brushSize * minOf(size.width, size.height)).coerceAtLeast(10f)
                                     drawCircle(
-                                        color = if (touchMode == PassportTouchMode.ERASE) Color(0xFFEF4444) else OFFLINE_DOT_GREEN,
+                                        color = if (brushErase) Color(0xFFEF4444) else OFFLINE_DOT_GREEN,
                                         radius = r,
                                         center = pos,
                                         style = Stroke(width = 2.dp.toPx()),
                                     )
                                 }
+                            }
+                        }
+                        if (compareOriginal) {
+                            Surface(
+                                shape = RoundedCornerShape(4.dp),
+                                color = Color.Black.copy(alpha = 0.72f),
+                                modifier = Modifier.align(Alignment.TopStart).padding(6.dp),
+                            ) {
+                                Text(
+                                    "ORIGINAL",
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                )
                             }
                         }
                         if (segmenting) {
@@ -571,43 +657,66 @@ fun PassportStudioScreen(
                         }
                     }
 
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = scheme.background.copy(alpha = 0.85f),
+                    // Right-side Floating Vertical Rail (Guide · Reset · Compare)
+                    Column(
                         modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(10.dp)
-                            .clip(RoundedCornerShape(50))
-                            .clickable { showGuide = !showGuide },
+                            .align(Alignment.CenterEnd)
+                            .padding(end = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                        ) {
-                            Icon(Icons.Rounded.CenterFocusStrong, contentDescription = null, modifier = Modifier.size(13.dp), tint = if (showGuide) OFFLINE_DOT_GREEN else scheme.onSurfaceVariant)
-                            Text("Guide", style = MaterialTheme.typography.labelSmall, color = scheme.onBackground)
-                        }
+                        CanvasRailButton(
+                            icon = Icons.Rounded.CenterFocusStrong,
+                            label = "Guide",
+                            active = showGuide,
+                            onClick = { showGuide = !showGuide },
+                        )
+                        CanvasRailButton(
+                            icon = Icons.Rounded.RestartAlt,
+                            label = "Reset",
+                            active = false,
+                            onClick = {
+                                zoom = 1f; panX = 0f; panY = 0f
+                            },
+                        )
+                        CanvasRailButton(
+                            icon = Icons.Rounded.Compare,
+                            label = "Compare",
+                            active = compareOriginal,
+                            onClick = { compareOriginal = !compareOriginal },
+                        )
                     }
                 }
 
-                // Plain Passport Background Swatches
-                AuraHairlineCard {
-                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Plain Passport Background", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                // ── Background Swatches Card ──
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = scheme.surfaceContainerLow,
+                    border = BorderStroke(0.75.dp, scheme.outline.copy(alpha = 0.28f)),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Icon(Icons.Rounded.Image, contentDescription = null, tint = scheme.onSurface, modifier = Modifier.size(18.dp))
+                            Text("Background", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
+                        }
                         Row(
                             modifier = Modifier.horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             PassportBgPreset.entries.forEach { preset ->
                                 val selected = bgPreset == preset
+                                val lightBg = preset == PassportBgPreset.WHITE ||
+                                    preset == PassportBgPreset.OFF_WHITE ||
+                                    preset == PassportBgPreset.CREAM ||
+                                    preset == PassportBgPreset.SKY_BLUE
                                 Column(
                                     horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                    verticalArrangement = Arrangement.spacedBy(5.dp),
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .clickable { bgPreset = preset }
-                                        .padding(horizontal = 4.dp, vertical = 2.dp),
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .clickable { bgPreset = preset; compareOriginal = false }
+                                        .padding(horizontal = 2.dp, vertical = 2.dp),
                                 ) {
                                     Box(
                                         modifier = Modifier
@@ -618,8 +727,8 @@ fun PassportStudioScreen(
                                                 else scheme.surfaceContainerHighest,
                                             )
                                             .border(
-                                                if (selected) 2.5.dp else 1.dp,
-                                                if (selected) OFFLINE_DOT_GREEN else scheme.outline.copy(alpha = 0.45f),
+                                                if (selected) 2.2.dp else 1.dp,
+                                                if (selected) OFFLINE_DOT_GREEN else scheme.outline.copy(alpha = 0.4f),
                                                 CircleShape,
                                             ),
                                         contentAlignment = Alignment.Center,
@@ -628,7 +737,7 @@ fun PassportStudioScreen(
                                             Icon(
                                                 Icons.Rounded.Check,
                                                 contentDescription = null,
-                                                tint = if (preset == PassportBgPreset.WHITE || preset == PassportBgPreset.OFF_WHITE || preset == PassportBgPreset.CREAM || preset == PassportBgPreset.SKY_BLUE) Color(0xFF0F172A) else Color.White,
+                                                tint = if (lightBg) Color(0xFF0F172A) else Color.White,
                                                 modifier = Modifier.size(16.dp),
                                             )
                                         } else if (preset == PassportBgPreset.ORIGINAL) {
@@ -639,6 +748,7 @@ fun PassportStudioScreen(
                                         preset.label,
                                         style = MaterialTheme.typography.labelSmall,
                                         fontSize = 10.sp,
+                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                                         color = if (selected) scheme.onSurface else scheme.onSurfaceVariant,
                                     )
                                 }
@@ -647,73 +757,158 @@ fun PassportStudioScreen(
                     }
                 }
 
-                // Touch Mode + Zoom / Light / Clarity (faithful offline sharpening!)
-                AuraHairlineCard {
-                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                // ── 3-Tab Controls Card (Adjust · Erase BG · Retouch) ──
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = scheme.surfaceContainerLow,
+                    border = BorderStroke(0.75.dp, scheme.outline.copy(alpha = 0.28f)),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            PassportTouchMode.entries.forEach { mode ->
-                                AuraModePill(
-                                    label = mode.label,
-                                    selected = touchMode == mode,
-                                    onClick = { touchMode = mode },
-                                    modifier = Modifier.weight(1f),
-                                )
+                            PassportControlTab.entries.forEach { tab ->
+                                val selected = controlTab == tab
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = if (selected) OFFLINE_DOT_GREEN.copy(alpha = 0.14f) else scheme.surfaceContainerHigh,
+                                    border = BorderStroke(
+                                        if (selected) 1.dp else 0.7.dp,
+                                        if (selected) OFFLINE_DOT_GREEN.copy(alpha = 0.75f) else scheme.outline.copy(alpha = 0.25f),
+                                    ),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(50))
+                                        .clickable { controlTab = tab },
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+                                        horizontalArrangement = Arrangement.Center,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Icon(
+                                            tab.icon,
+                                            contentDescription = null,
+                                            tint = if (selected) OFFLINE_DOT_GREEN else scheme.onSurfaceVariant,
+                                            modifier = Modifier.size(14.dp),
+                                        )
+                                        Spacer(Modifier.width(5.dp))
+                                        Text(
+                                            tab.label,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                            color = if (selected) scheme.onSurface else scheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                        )
+                                    }
+                                }
                             }
                         }
-                        if (touchMode == PassportTouchMode.PAN) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("Zoom", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, modifier = Modifier.width(52.dp))
-                                Slider(value = zoom, onValueChange = { zoom = it }, valueRange = 0.8f..3.0f, modifier = Modifier.weight(1f))
-                                IconButton(onClick = { zoom = 1f; panX = 0f; panY = 0f }, modifier = Modifier.size(30.dp)) {
-                                    Icon(Icons.Rounded.RestartAlt, contentDescription = "Reset frame", modifier = Modifier.size(18.dp))
-                                }
-                            }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("Light", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, modifier = Modifier.width(52.dp))
-                                Slider(value = brightness, onValueChange = { brightness = it }, valueRange = -30f..45f, modifier = Modifier.weight(1f))
-                            }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("Clarity", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, modifier = Modifier.width(52.dp))
-                                Slider(value = clarity, onValueChange = { clarity = it }, valueRange = 0f..1f, modifier = Modifier.weight(1f))
-                                Text(
-                                    "${(clarity * 100).roundToInt()}%",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = OFFLINE_DOT_GREEN,
-                                    modifier = Modifier.width(34.dp),
-                                    textAlign = TextAlign.End,
+
+                        when (controlTab) {
+                            PassportControlTab.ADJUST -> {
+                                PassportReadoutSlider(
+                                    label = "Zoom",
+                                    value = zoom,
+                                    range = 0.8f..3.0f,
+                                    readout = "${(zoom * 100).roundToInt()}%",
+                                    onValueChange = { zoom = it },
+                                )
+                                PassportReadoutSlider(
+                                    label = "Brightness",
+                                    value = brightness,
+                                    range = -30f..45f,
+                                    readout = signedInt(brightness.roundToInt()),
+                                    onValueChange = { brightness = it },
+                                )
+                                PassportReadoutSlider(
+                                    label = "Clarity",
+                                    value = clarity,
+                                    range = 0f..1f,
+                                    readout = "${if (clarity > 0.005f) "+" else ""}${(clarity * 100).roundToInt()}%",
+                                    onValueChange = { clarity = it },
+                                )
+                                PassportReadoutSlider(
+                                    label = "Saturation",
+                                    value = saturation,
+                                    range = 0.5f..1.5f,
+                                    readout = signedInt(((saturation - 1f) * 100f).roundToInt()),
+                                    onValueChange = { saturation = it },
                                 )
                             }
-                        } else {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("Brush", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, modifier = Modifier.width(52.dp))
-                                Slider(value = brushSize, onValueChange = { brushSize = it }, valueRange = 0.02f..0.12f, modifier = Modifier.weight(1f))
-                                IconButton(
-                                    onClick = {
-                                        cutout?.let {
-                                            editableMask = it.cloneMask()
-                                            maskRevision++
-                                        }
-                                    },
-                                    modifier = Modifier.size(30.dp),
-                                ) {
-                                    Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = "Reset mask", modifier = Modifier.size(18.dp))
+                            PassportControlTab.BRUSH -> {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                    AuraModePill("Erase BG", selected = brushErase, onClick = { brushErase = true }, modifier = Modifier.weight(1f))
+                                    AuraModePill("Restore", selected = !brushErase, onClick = { brushErase = false }, modifier = Modifier.weight(1f))
                                 }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("Brush", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, modifier = Modifier.width(68.dp))
+                                    Slider(
+                                        value = brushSize,
+                                        onValueChange = { brushSize = it },
+                                        valueRange = 0.02f..0.12f,
+                                        colors = SliderDefaults.colors(
+                                            thumbColor = Color.White,
+                                            activeTrackColor = OFFLINE_DOT_GREEN,
+                                            inactiveTrackColor = scheme.surfaceContainerHighest,
+                                        ),
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    IconButton(
+                                        onClick = {
+                                            cutout?.let {
+                                                editableMask = it.cloneMask()
+                                                maskRevision++
+                                            }
+                                        },
+                                        modifier = Modifier.size(30.dp),
+                                    ) {
+                                        Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = "Reset mask", modifier = Modifier.size(18.dp))
+                                    }
+                                }
+                                Text(
+                                    "Drag directly on the photo above to ${if (brushErase) "erase leftover background" else "restore hair, ears or collar"}.",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = scheme.onSurfaceVariant,
+                                )
+                            }
+                            PassportControlTab.RETOUCH -> {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                    RetouchPresetChip("Auto Passport", Modifier.weight(1f)) {
+                                        brightness = 10f; clarity = 0.35f; saturation = 1.04f
+                                    }
+                                    RetouchPresetChip("Studio Crisp", Modifier.weight(1f)) {
+                                        brightness = 6f; clarity = 0.55f; saturation = 1.08f
+                                    }
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                    RetouchPresetChip("Soft Natural", Modifier.weight(1f)) {
+                                        brightness = 14f; clarity = 0.14f; saturation = 0.96f
+                                    }
+                                    RetouchPresetChip("Reset All", Modifier.weight(1f)) {
+                                        brightness = 0f; clarity = 0f; saturation = 1.0f; zoom = 1f; panX = 0f; panY = 0f
+                                    }
+                                }
+                                Text(
+                                    "Faithful tonal & edge tuning only — never alters your real facial features.",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = scheme.onSurfaceVariant,
+                                )
                             }
                         }
                     }
                 }
             } else {
-                // TAB 2: Live Printable Sheet Preview (2, 4, 6, 8 copies!)
+                // ── TAB 2: Live Printable Sheet Preview (2, 4, 6, 8 copies) ──
                 val previewPortrait = remember(composited, photoSize, bgPreset, zoom, panX, panY) {
                     buildFinalPortrait()
                 }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(270.dp)
+                        .height(276.dp)
                         .clip(RoundedCornerShape(16.dp))
                         .background(scheme.surfaceContainerLow)
-                        .border(0.8.dp, scheme.outline.copy(alpha = 0.28f), RoundedCornerShape(16.dp)),
+                        .border(0.75.dp, scheme.outline.copy(alpha = 0.28f), RoundedCornerShape(16.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
                     val paperAspect = sheetPlan.paperWidthMm / sheetPlan.paperHeightMm
@@ -817,10 +1012,10 @@ fun PassportStudioScreen(
             }
         }
 
-        // Bottom Export Action Bar
+        // ── Bottom 3-Button Export Dock ──
         Surface(
             color = scheme.surface,
-            tonalElevation = 2.dp,
+            tonalElevation = 1.dp,
             border = BorderStroke(0.6.dp, scheme.outline.copy(alpha = 0.22f)),
             modifier = Modifier.fillMaxWidth(),
         ) {
@@ -832,33 +1027,178 @@ fun PassportStudioScreen(
                 OutlinedButton(
                     onClick = { buildFinalPortrait()?.let { onShareWhatsApp(it, sheetPlan) } },
                     shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(0.8.dp, scheme.outline.copy(alpha = 0.35f)),
                     modifier = Modifier.heightIn(min = 46.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp),
                 ) {
-                    WhatsAppIcon(tint = WHATSAPP_GREEN, modifier = Modifier.size(18.dp))
+                    WhatsAppIcon(tint = WHATSAPP_GREEN, modifier = Modifier.size(19.dp))
                 }
                 OutlinedButton(
                     onClick = { buildFinalPortrait()?.let { onExportSheetJpg(it, sheetPlan) } },
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.weight(0.9f).heightIn(min = 46.dp),
+                    border = BorderStroke(0.8.dp, scheme.outline.copy(alpha = 0.35f)),
+                    modifier = Modifier.weight(0.95f).heightIn(min = 46.dp),
                 ) {
                     MiniFileGlyph(kind = FileGlyphKind.IMAGE, size = 18.dp)
-                    Spacer(Modifier.width(5.dp))
-                    Text("JPG ${copyCount}x", maxLines = 1, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.width(6.dp))
+                    Text("JPG (${copyCount}×)", maxLines = 1, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
                 }
                 Button(
                     onClick = { buildFinalPortrait()?.let { onExportSheetPdf(it, sheetPlan) } },
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.weight(1.1f).heightIn(min = 46.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = MATTE_EMERALD, contentColor = Color.White),
+                    modifier = Modifier.weight(1.05f).heightIn(min = 46.dp),
                 ) {
                     MiniFileGlyph(kind = FileGlyphKind.PDF, size = 18.dp)
                     Spacer(Modifier.width(6.dp))
-                    Text("PDF ${copyCount}x", maxLines = 1, fontWeight = FontWeight.Bold)
+                    Text("PDF (${copyCount}×)", maxLines = 1, fontWeight = FontWeight.Bold)
                 }
             }
         }
     }
 }
+
+@Composable
+private fun PassportStepperPill(
+    icon: ImageVector,
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = if (selected) OFFLINE_DOT_GREEN.copy(alpha = 0.14f) else scheme.surfaceContainer,
+        border = BorderStroke(
+            if (selected) 1.dp else 0.7.dp,
+            if (selected) OFFLINE_DOT_GREEN.copy(alpha = 0.75f) else scheme.outline.copy(alpha = 0.28f),
+        ),
+        modifier = modifier.clip(RoundedCornerShape(50)).clickable(onClick = onClick),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = if (selected) OFFLINE_DOT_GREEN else scheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp),
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                label,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                color = if (selected) scheme.onSurface else scheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CanvasRailButton(
+    icon: ImageVector,
+    label: String,
+    active: Boolean,
+    onClick: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = if (active) OFFLINE_DOT_GREEN.copy(alpha = 0.16f) else scheme.surfaceContainer,
+        border = BorderStroke(
+            0.75.dp,
+            if (active) OFFLINE_DOT_GREEN.copy(alpha = 0.75f) else scheme.outline.copy(alpha = 0.28f),
+        ),
+        modifier = Modifier
+            .size(width = 50.dp, height = 50.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Icon(
+                icon,
+                contentDescription = label,
+                tint = if (active) OFFLINE_DOT_GREEN else scheme.onSurface,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                label,
+                fontSize = 8.5.sp,
+                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                color = if (active) OFFLINE_DOT_GREEN else scheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PassportReadoutSlider(
+    label: String,
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+    readout: String,
+    onValueChange: (Float) -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = scheme.onSurfaceVariant,
+            modifier = Modifier.width(68.dp),
+        )
+        Slider(
+            value = value,
+            onValueChange = onValueChange,
+            valueRange = range,
+            colors = SliderDefaults.colors(
+                thumbColor = Color.White,
+                activeTrackColor = OFFLINE_DOT_GREEN,
+                inactiveTrackColor = scheme.surfaceContainerHighest,
+            ),
+            modifier = Modifier.weight(1f).height(28.dp),
+        )
+        Text(
+            text = readout,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = OFFLINE_DOT_GREEN,
+            textAlign = TextAlign.End,
+            modifier = Modifier.width(44.dp),
+        )
+    }
+}
+
+@Composable
+private fun RetouchPresetChip(
+    label: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    OutlinedButton(
+        onClick = onClick,
+        shape = RoundedCornerShape(10.dp),
+        border = BorderStroke(0.75.dp, scheme.outline.copy(alpha = 0.34f)),
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+        modifier = modifier,
+    ) {
+        Text(label, maxLines = 1, style = MaterialTheme.typography.labelMedium, color = scheme.onSurface)
+    }
+}
+
+private fun signedInt(v: Int): String = if (v > 0) "+$v" else "$v"
 
 private fun decodeWithExif(file: File): Bitmap? {
     val raw = BitmapFactory.decodeFile(file.absolutePath) ?: return null

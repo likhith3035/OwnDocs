@@ -140,37 +140,51 @@ object PassportBackgroundEngine {
         bgPreset: PassportBgPreset,
         brightness: Float = 0f,
         clarity: Float = 0f,
+        saturation: Float = 1f,
     ): Bitmap {
         val bgColor = bgPreset.colorArgb
         val w = cutout.width
         val h = cutout.height
         val srcPixels = IntArray(w * h)
         cutout.source.getPixels(srcPixels, 0, w, 0, 0, w, h)
+        val bShift = brightness.roundToInt()
+        val sat = saturation.coerceIn(0.4f, 1.6f)
+        val adjustSat = abs(sat - 1f) > 0.01f
+
         val basePixels = if (bgColor == null) {
-            if (abs(brightness) < 0.5f) {
+            if (bShift == 0 && !adjustSat) {
                 srcPixels
             } else {
-                val bShift = brightness.roundToInt()
                 IntArray(w * h) { i ->
                     val p = srcPixels[i]
-                    Color.rgb(
-                        (Color.red(p) + bShift).coerceIn(0, 255),
-                        (Color.green(p) + bShift).coerceIn(0, 255),
-                        (Color.blue(p) + bShift).coerceIn(0, 255),
-                    )
+                    var sr = (Color.red(p) + bShift).coerceIn(0, 255)
+                    var sg = (Color.green(p) + bShift).coerceIn(0, 255)
+                    var sb = (Color.blue(p) + bShift).coerceIn(0, 255)
+                    if (adjustSat) {
+                        val lum = 0.299f * sr + 0.587f * sg + 0.114f * sb
+                        sr = (lum + (sr - lum) * sat).roundToInt().coerceIn(0, 255)
+                        sg = (lum + (sg - lum) * sat).roundToInt().coerceIn(0, 255)
+                        sb = (lum + (sb - lum) * sat).roundToInt().coerceIn(0, 255)
+                    }
+                    Color.rgb(sr, sg, sb)
                 }
             }
         } else {
             val br = Color.red(bgColor)
             val bg = Color.green(bgColor)
             val bb = Color.blue(bgColor)
-            val bShift = brightness.roundToInt()
             IntArray(w * h) { i ->
                 val p = srcPixels[i]
                 val a = mask[i].coerceIn(0f, 1f)
                 var sr = (Color.red(p) + bShift).coerceIn(0, 255)
                 var sg = (Color.green(p) + bShift).coerceIn(0, 255)
                 var sb = (Color.blue(p) + bShift).coerceIn(0, 255)
+                if (adjustSat) {
+                    val lum = 0.299f * sr + 0.587f * sg + 0.114f * sb
+                    sr = (lum + (sr - lum) * sat).roundToInt().coerceIn(0, 255)
+                    sg = (lum + (sg - lum) * sat).roundToInt().coerceIn(0, 255)
+                    sb = (lum + (sb - lum) * sat).roundToInt().coerceIn(0, 255)
+                }
 
                 // Edge-spill suppression: desaturate semi-transparent fringe slightly so old wall hue disappears
                 if (a in 0.08f..0.86f) {
