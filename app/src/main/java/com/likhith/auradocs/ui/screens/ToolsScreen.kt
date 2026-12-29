@@ -9,6 +9,11 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -116,6 +121,7 @@ import com.likhith.auradocs.ui.components.BrandIcons
 import com.likhith.auradocs.ui.components.CameraGuideMiniGraphic
 import com.likhith.auradocs.ui.components.CompressionLabMiniGraphic
 import com.likhith.auradocs.ui.components.ConvertHubMiniGraphic
+import com.likhith.auradocs.ui.components.InlineSmartSearchBar
 import com.likhith.auradocs.ui.components.OFFLINE_DOT_GREEN
 import com.likhith.auradocs.ui.components.PAGE_GUTTER
 import com.likhith.auradocs.ui.components.PassportGridMiniGraphic
@@ -442,56 +448,45 @@ fun ToolsScreen(
         contentPadding = PaddingValues(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 14.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // Brand Header matching Home Dashboard
+        // Brand Header morphing smoothly into ONE inline search pill
         item {
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Image(
-                    painter = painterResource(id = R.drawable.ic_splash_logo),
-                    contentDescription = "OwnDocs",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)),
-                )
-                Spacer(Modifier.width(10.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(appText(R.string.tools_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = scheme.onBackground)
-                    Text(appText(R.string.tools_subtitle), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
-                }
-                Surface(
-                    shape = CircleShape,
-                    color = scheme.surfaceContainer,
-                    border = BorderStroke(0.7.dp, scheme.outline.copy(alpha = 0.35f)),
-                ) {
-                    IconButton(onClick = { showSearch = !showSearch; if (!showSearch) searchQuery = "" }, modifier = Modifier.size(40.dp)) {
-                        Icon(Icons.Rounded.Search, contentDescription = "Search tools", tint = scheme.onSurface, modifier = Modifier.size(20.dp))
-                    }
-                }
-            }
-        }
-
-        if (showSearch) {
-            item {
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    placeholder = { Text("Search tools (small, merge, sign, bg, adhar)…") },
-                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                    trailingIcon = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            VoiceSearchIconButton(
-                                languageTag = appLanguage,
-                                onResult = { searchQuery = it },
-                            )
-                            if (searchQuery.isNotEmpty()) {
-                                IconButton(onClick = { searchQuery = "" }) {
-                                    Icon(Icons.Rounded.Close, contentDescription = "Clear")
-                                }
+            AnimatedContent(
+                targetState = showSearch,
+                transitionSpec = { fadeIn(tween(140)).togetherWith(fadeOut(tween(100))) },
+                label = "toolsHeaderSearch",
+            ) { searching ->
+                if (searching) {
+                    InlineSmartSearchBar(
+                        query = searchQuery,
+                        onQueryChange = { searchQuery = it },
+                        placeholder = "Search tools (small, merge, sign, bg)…",
+                        languageTag = appLanguage,
+                        onClose = { showSearch = false },
+                    )
+                } else {
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_splash_logo),
+                            contentDescription = "OwnDocs",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)),
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(appText(R.string.tools_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = scheme.onBackground)
+                            Text(appText(R.string.tools_subtitle), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+                        }
+                        Surface(
+                            shape = CircleShape,
+                            color = scheme.surfaceContainer,
+                            border = BorderStroke(0.7.dp, scheme.outline.copy(alpha = 0.35f)),
+                        ) {
+                            IconButton(onClick = { showSearch = true }, modifier = Modifier.size(40.dp)) {
+                                Icon(Icons.Rounded.Search, contentDescription = "Search tools", tint = scheme.onSurface, modifier = Modifier.size(20.dp))
                             }
                         }
-                    },
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                    }
+                }
             }
         }
 

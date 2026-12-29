@@ -1,5 +1,10 @@
 package com.likhith.auradocs.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -78,6 +83,7 @@ import com.likhith.auradocs.ui.AuraDocsUiState
 import com.likhith.auradocs.ui.components.AuraHairlineCard
 import com.likhith.auradocs.ui.components.FileGlyphKind
 import com.likhith.auradocs.ui.components.FileTypeFoldBadge
+import com.likhith.auradocs.ui.components.InlineSmartSearchBar
 import com.likhith.auradocs.ui.components.MiniFileGlyph
 import com.likhith.auradocs.ui.components.OFFLINE_DOT_GREEN
 import com.likhith.auradocs.ui.components.PAGE_GUTTER
@@ -200,64 +206,80 @@ fun HomeDashboardScreen(
         contentPadding = PaddingValues(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 14.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        // Brand Header with logo mark + Search toggle + Expiry Alerts bell
+        // Sleek header morphing seamlessly into single inline Search pill (zero duplicate search boxes!)
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.ic_splash_logo),
-                    contentDescription = "OwnDocs",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)),
-                )
-                Spacer(Modifier.width(10.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "OwnDocs",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = scheme.onBackground,
+            AnimatedContent(
+                targetState = showSearch,
+                transitionSpec = { fadeIn(tween(140)).togetherWith(fadeOut(tween(100))) },
+                label = "homeHeaderSearch",
+            ) { searching ->
+                if (searching) {
+                    InlineSmartSearchBar(
+                        query = state.searchQuery,
+                        onQueryChange = onSearchChange,
+                        placeholder = appText(R.string.search_placeholder),
+                        languageTag = state.appLanguage,
+                        onClose = { showSearch = false },
                     )
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(OFFLINE_DOT_GREEN))
-                        Text(
-                            text = appText(R.string.local_first_badge),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = scheme.onSurfaceVariant,
-                            maxLines = 1,
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_splash_logo),
+                            contentDescription = "OwnDocs",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)),
                         )
-                    }
-                }
-                Surface(
-                    shape = CircleShape,
-                    color = scheme.surfaceContainer,
-                    border = BorderStroke(0.7.dp, scheme.outline.copy(alpha = 0.35f)),
-                ) {
-                    IconButton(onClick = { showSearch = !showSearch }, modifier = Modifier.size(40.dp)) {
-                        Icon(Icons.Rounded.Search, contentDescription = "Search", tint = scheme.onSurface, modifier = Modifier.size(20.dp))
-                    }
-                }
-                Spacer(Modifier.width(8.dp))
-                Surface(
-                    shape = CircleShape,
-                    color = scheme.surfaceContainer,
-                    border = BorderStroke(0.7.dp, scheme.outline.copy(alpha = 0.35f)),
-                ) {
-                    Box {
-                        IconButton(onClick = { showAlerts = true }, modifier = Modifier.size(40.dp)) {
-                            Icon(Icons.Rounded.NotificationsNone, contentDescription = "Expiry alerts", tint = scheme.onSurface, modifier = Modifier.size(20.dp))
-                        }
-                        if (expiringDocs.isNotEmpty()) {
-                            Box(
-                                modifier = Modifier
-                                    .size(8.dp)
-                                    .align(Alignment.TopEnd)
-                                    .padding(1.dp)
-                                    .clip(CircleShape)
-                                    .background(OFFLINE_DOT_GREEN),
+                        Spacer(Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "OwnDocs",
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = scheme.onBackground,
                             )
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(OFFLINE_DOT_GREEN))
+                                Text(
+                                    text = appText(R.string.local_first_badge),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = scheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                        Surface(
+                            shape = CircleShape,
+                            color = scheme.surfaceContainer,
+                            border = BorderStroke(0.7.dp, scheme.outline.copy(alpha = 0.35f)),
+                        ) {
+                            IconButton(onClick = { showSearch = true }, modifier = Modifier.size(40.dp)) {
+                                Icon(Icons.Rounded.Search, contentDescription = "Search", tint = scheme.onSurface, modifier = Modifier.size(20.dp))
+                            }
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Surface(
+                            shape = CircleShape,
+                            color = scheme.surfaceContainer,
+                            border = BorderStroke(0.7.dp, scheme.outline.copy(alpha = 0.35f)),
+                        ) {
+                            Box {
+                                IconButton(onClick = { showAlerts = true }, modifier = Modifier.size(40.dp)) {
+                                    Icon(Icons.Rounded.NotificationsNone, contentDescription = "Expiry alerts", tint = scheme.onSurface, modifier = Modifier.size(20.dp))
+                                }
+                                if (expiringDocs.isNotEmpty()) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(8.dp)
+                                            .align(Alignment.TopEnd)
+                                            .padding(1.dp)
+                                            .clip(CircleShape)
+                                            .background(OFFLINE_DOT_GREEN),
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -267,28 +289,6 @@ fun HomeDashboardScreen(
         if (showSearch) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = state.searchQuery,
-                        onValueChange = onSearchChange,
-                        placeholder = { Text(appText(R.string.search_placeholder)) },
-                        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                        trailingIcon = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                VoiceSearchIconButton(
-                                    languageTag = state.appLanguage,
-                                    onResult = { onSearchChange(it) },
-                                )
-                                if (state.searchQuery.isNotEmpty()) {
-                                    IconButton(onClick = { onSearchChange("") }) {
-                                        Icon(Icons.Rounded.Close, contentDescription = "Clear search")
-                                    }
-                                }
-                            }
-                        },
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
                     if (state.searchQuery.isBlank()) {
                         Row(
                             modifier = Modifier.horizontalScroll(rememberScrollState()),
