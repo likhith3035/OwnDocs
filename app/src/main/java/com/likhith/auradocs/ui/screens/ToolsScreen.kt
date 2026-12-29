@@ -1,0 +1,809 @@
+package com.likhith.auradocs.ui.screens
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color as AndroidColor
+import android.graphics.Paint
+import android.graphics.Path as AndroidPath
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.BrandingWatermark
+import androidx.compose.material.icons.automirrored.rounded.CallSplit
+import androidx.compose.material.icons.rounded.AutoFixHigh
+import androidx.compose.material.icons.rounded.Badge
+import androidx.compose.material.icons.rounded.Compress
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Draw
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.Merge
+import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.likhith.auradocs.data.DocMode
+import com.likhith.auradocs.data.VaultRepository
+import com.likhith.auradocs.ui.ThemePreference
+import com.likhith.auradocs.ui.components.AuraHairlineCard
+import com.likhith.auradocs.ui.components.AuraModePill
+import com.likhith.auradocs.ui.components.PAGE_GUTTER
+import com.likhith.auradocs.ui.components.PrivacyOfflinePill
+import com.likhith.auradocs.ui.components.WHATSAPP_GREEN
+import com.likhith.auradocs.ui.components.WhatsAppIcon
+import java.io.File
+
+private data class StudioTileItem(
+    val icon: ImageVector,
+    val title: String,
+    val subtitle: String,
+    val badge: String? = null,
+    val onClick: () -> Unit,
+)
+
+@Composable
+fun ToolsScreen(
+    savedSignatures: List<File>,
+    onStartScan: (DocMode) -> Unit,
+    onImportGallery: (DocMode) -> Unit,
+    onMergePdfs: (List<Uri>) -> Unit,
+    onExtractPdf: (Uri, String) -> Unit,
+    onCompressPdf: (Uri, Int) -> Unit,
+    onLockPdf: (Uri, String, Boolean) -> Unit,
+    onUnlockPdf: (Uri, String) -> Unit,
+    onPdfToImages: (Uri) -> Unit,
+    onSaveSignature: (Bitmap) -> Unit,
+    onExtractSignaturePhoto: (Uri) -> Unit,
+    onOpenWhatsAppDirect: () -> Unit,
+    onOpenNewWordDoc: () -> Unit,
+    onOpenCompressionLab: () -> Unit,
+    onOpenConvertHub: () -> Unit,
+    onOpenCameraStudio: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    var splitUri by remember { mutableStateOf<Uri?>(null) }
+    var splitRange by remember { mutableStateOf("1-2") }
+    var compressUri by remember { mutableStateOf<Uri?>(null) }
+    var compressKb by remember { mutableStateOf("500") }
+    var lockUri by remember { mutableStateOf<Uri?>(null) }
+    var lockPassword by remember { mutableStateOf("") }
+    var lockPrintOnly by remember { mutableStateOf(true) }
+    var unlockUri by remember { mutableStateOf<Uri?>(null) }
+    var unlockPassword by remember { mutableStateOf("") }
+    var showSignaturePad by remember { mutableStateOf(false) }
+
+    val mergePicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments(),
+    ) { uris -> if (uris.isNotEmpty()) onMergePdfs(uris) }
+
+    val splitPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri -> if (uri != null) splitUri = uri }
+
+    val compressPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri -> if (uri != null) { compressKb = "500"; compressUri = uri } }
+
+    val lockPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri -> if (uri != null) { lockPassword = ""; lockUri = uri } }
+
+    val unlockPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri -> if (uri != null) { unlockPassword = ""; unlockUri = uri } }
+
+    val pdfToImgPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri -> if (uri != null) onPdfToImages(uri) }
+
+    val sigPhotoPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia(),
+    ) { uri -> if (uri != null) onExtractSignaturePhoto(uri) }
+
+    if (lockUri != null) {
+        AlertDialog(
+            onDismissRequest = { lockUri = null },
+            title = { Text("Lock PDF (AES-256)") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = lockPassword,
+                        onValueChange = { lockPassword = it },
+                        label = { Text("Password (min 4 chars)") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text("Print-only (block copy/edit)", style = MaterialTheme.typography.bodySmall)
+                        Switch(checked = lockPrintOnly, onCheckedChange = { lockPrintOnly = it })
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val u = lockUri; val pw = lockPassword
+                    lockUri = null
+                    if (u != null) onLockPdf(u, pw, lockPrintOnly)
+                }) { Text("Lock PDF") }
+            },
+            dismissButton = { TextButton(onClick = { lockUri = null }) { Text("Cancel") } },
+        )
+    }
+
+    if (unlockUri != null) {
+        AlertDialog(
+            onDismissRequest = { unlockUri = null },
+            title = { Text("Unlock PDF Locally") },
+            text = {
+                OutlinedTextField(
+                    value = unlockPassword,
+                    onValueChange = { unlockPassword = it },
+                    label = { Text("Current PDF password") },
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true,
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val u = unlockUri; val pw = unlockPassword
+                    unlockUri = null
+                    if (u != null) onUnlockPdf(u, pw)
+                }) { Text("Unlock") }
+            },
+            dismissButton = { TextButton(onClick = { unlockUri = null }) { Text("Cancel") } },
+        )
+    }
+
+    if (compressUri != null) {
+        AlertDialog(
+            onDismissRequest = { compressUri = null },
+            title = { Text("Compress PDF (Target KB)") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(300, 500, 1000, 2000).forEach { kb ->
+                            AuraModePill(
+                                label = if (kb >= 1000) "${kb / 1000}MB" else "${kb}KB",
+                                selected = compressKb == kb.toString(),
+                                onClick = { compressKb = kb.toString() },
+                            )
+                        }
+                    }
+                    OutlinedTextField(
+                        value = compressKb,
+                        onValueChange = { compressKb = it.filter(Char::isDigit).take(5) },
+                        label = { Text("Max size (KB)") },
+                        singleLine = true,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val u = compressUri
+                    val kb = compressKb.toIntOrNull()?.coerceIn(50, 20000) ?: 500
+                    compressUri = null
+                    if (u != null) onCompressPdf(u, kb)
+                }) { Text("Compress") }
+            },
+            dismissButton = { TextButton(onClick = { compressUri = null }) { Text("Cancel") } },
+        )
+    }
+
+    if (splitUri != null) {
+        AlertDialog(
+            onDismissRequest = { splitUri = null },
+            title = { Text("Extract PDF Pages") },
+            text = {
+                OutlinedTextField(
+                    value = splitRange,
+                    onValueChange = { splitRange = it },
+                    label = { Text("Pages (e.g. 1-3, 5)") },
+                    singleLine = true,
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val u = splitUri
+                    splitUri = null
+                    if (u != null) onExtractPdf(u, splitRange)
+                }) { Text("Extract") }
+            },
+            dismissButton = { TextButton(onClick = { splitUri = null }) { Text("Cancel") } },
+        )
+    }
+
+    if (showSignaturePad) {
+        SignaturePadDialog(
+            onDismiss = { showSignaturePad = false },
+            onSave = { bmp ->
+                showSignaturePad = false
+                onSaveSignature(bmp)
+            },
+        )
+    }
+
+    val studios = listOf(
+        StudioTileItem(Icons.Rounded.Badge, "ID Card A4 Studio", "2-side exact 85.6×54 mm print", "POPULAR", { onStartScan(DocMode.ID_CARD) }),
+        StudioTileItem(Icons.Rounded.GridView, "Passport 4×6\" Sheet", "8 × 35×45 mm photos w/ guides", "NEW", { onImportGallery(DocMode.PORTAL_MEDIA) }),
+        StudioTileItem(Icons.Rounded.Compress, "Exact-KB Compressor", "UPSC / SSC / GATE / PAN presets", "EXACT KB", { onImportGallery(DocMode.PORTAL_MEDIA) }),
+        StudioTileItem(Icons.AutoMirrored.Rounded.BrandingWatermark, "Anti-Misuse Mark", "Scan & stamp purpose + date", "SAFE ID", { onImportGallery(DocMode.ID_CARD) }),
+        StudioTileItem(Icons.Rounded.VisibilityOff, "Redact / Mask ID", "Blackout Aadhaar & bank digits", "PRIVACY", { onImportGallery(DocMode.ID_CARD) }),
+        StudioTileItem(Icons.Rounded.PhotoLibrary, "Images to PDF", "Batch photos into clean A4 PDF", null, { onImportGallery(DocMode.MULTI_PAGE) }),
+    )
+
+    val pdfTools = listOf(
+        StudioTileItem(Icons.Rounded.Compress, "Compress PDF", "Shrink large PDFs to exact KB", "NEW", { compressPicker.launch(arrayOf("application/pdf")) }),
+        StudioTileItem(Icons.Rounded.Merge, "Merge PDFs", "Combine marksheets losslessly", null, { mergePicker.launch(arrayOf("application/pdf")) }),
+        StudioTileItem(Icons.AutoMirrored.Rounded.CallSplit, "Split / Extract", "Pull exact pages (e.g. 1-3, 5)", null, { splitPicker.launch(arrayOf("application/pdf")) }),
+        StudioTileItem(Icons.Rounded.Lock, "Lock AES-256", "Password-protect PDFs offline", "AES-256", { lockPicker.launch(arrayOf("application/pdf")) }),
+        StudioTileItem(Icons.Rounded.LockOpen, "Unlock PDF", "Strip password locally", null, { unlockPicker.launch(arrayOf("application/pdf")) }),
+        StudioTileItem(Icons.Rounded.Image, "PDF to Images", "Render pages as crisp JPGs", null, { pdfToImgPicker.launch(arrayOf("application/pdf")) }),
+    )
+
+    val signTools = listOf(
+        StudioTileItem(Icons.Rounded.Draw, "Draw Signature", "${savedSignatures.size} saved transparent PNG", null, { showSignaturePad = true }),
+        StudioTileItem(Icons.Rounded.AutoFixHigh, "Extract from Photo", "Auto-remove paper background", "SMART", { sigPhotoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }),
+    )
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 18.dp, bottom = 104.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Toolkit", style = MaterialTheme.typography.displaySmall, color = scheme.onBackground)
+                Text(
+                    "All PDF & image studios run locally — zero uploads, zero watermarks.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        item { Text("QUICK SEND & STUDIOS", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant) }
+        item {
+            AuraHairlineCard(onClick = onOpenWhatsAppDirect) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(WHATSAPP_GREEN.copy(alpha = 0.14f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        WhatsAppIcon(size = 22.dp, tint = WHATSAPP_GREEN)
+                    }
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            "WhatsApp Direct (No Save)",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = scheme.onSurface,
+                        )
+                        Text(
+                            "Enter any number to open WhatsApp chat for print shops & offices.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = scheme.onSurfaceVariant,
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = WHATSAPP_GREEN.copy(alpha = 0.16f),
+                    ) {
+                        Text(
+                            text = "OPEN",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = WHATSAPP_GREEN,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                        )
+                    }
+                }
+            }
+        }
+        item {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                StudioGridTile(
+                    StudioTileItem(Icons.Rounded.Description, "Word Studio", "Edit .docx w/ tables & PDF export", "NEW", onOpenNewWordDoc),
+                    modifier = Modifier.weight(1f),
+                )
+                StudioGridTile(
+                    StudioTileItem(Icons.Rounded.SwapHoriz, "Convert Hub", "PDF ↔ Word ↔ Image ↔ MD/CSV", "ALL-IN-1", onOpenConvertHub),
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+        item {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                StudioGridTile(
+                    StudioTileItem(Icons.Rounded.Compress, "Compression Lab", "Smart text-preserving PDF & batch ZIP", "PRO", onOpenCompressionLab),
+                    modifier = Modifier.weight(1f),
+                )
+                StudioGridTile(
+                    StudioTileItem(Icons.Rounded.Badge, "Studio Camera", "ID Card & Passport oval guides (offline)", "GUIDES", onOpenCameraStudio),
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+        items(studios.chunked(2)) { pair -> StudioTileRow(pair) }
+
+        item { Spacer(Modifier.height(2.dp)) }
+        item { Text("PDF TOOLS", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant) }
+        items(pdfTools.chunked(2)) { pair -> StudioTileRow(pair) }
+
+        item { Spacer(Modifier.height(2.dp)) }
+        item { Text("SIGNATURE", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant) }
+        items(signTools.chunked(2)) { pair -> StudioTileRow(pair) }
+    }
+}
+
+@Composable
+private fun StudioTileRow(pair: List<StudioTileItem>) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        pair.forEach { item ->
+            StudioGridTile(item = item, modifier = Modifier.weight(1f))
+        }
+        if (pair.size == 1) {
+            Spacer(Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun StudioGridTile(item: StudioTileItem, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    AuraHairlineCard(modifier = modifier, onClick = item.onClick) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(scheme.surfaceContainerHigh),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = item.icon,
+                        contentDescription = null,
+                        tint = scheme.onSurface,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                if (item.badge != null) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = scheme.surfaceContainerHighest,
+                    ) {
+                        Text(
+                            text = item.badge,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = scheme.onSurface,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                        )
+                    }
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = item.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = scheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = item.subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 2,
+                    minLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SignaturePadDialog(
+    onDismiss: () -> Unit,
+    onSave: (Bitmap) -> Unit,
+) {
+    val strokes = remember { mutableStateListOf<List<Offset>>() }
+    var activeStroke by remember { mutableStateOf<List<Offset>>(emptyList()) }
+    var canvasW by remember { mutableStateOf(900) }
+    var canvasH by remember { mutableStateOf(380) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Draw Signature") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "Sign inside the white box — exported as a transparent PNG.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(160.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color.White),
+                ) {
+                    Canvas(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .pointerInput(Unit) {
+                                detectDragGestures(
+                                    onDragStart = { p ->
+                                        canvasW = size.width.coerceAtLeast(100)
+                                        canvasH = size.height.coerceAtLeast(100)
+                                        activeStroke = listOf(p)
+                                    },
+                                    onDragEnd = {
+                                        if (activeStroke.size > 1) strokes.add(activeStroke)
+                                        activeStroke = emptyList()
+                                    },
+                                    onDrag = { change, _ ->
+                                        change.consume()
+                                        activeStroke = activeStroke + change.position
+                                    },
+                                )
+                            },
+                    ) {
+                        val all = strokes + listOfNotNull(activeStroke.takeIf { it.size > 1 })
+                        all.forEach { pts ->
+                            val path = Path().apply {
+                                moveTo(pts.first().x, pts.first().y)
+                                pts.drop(1).forEach { lineTo(it.x, it.y) }
+                            }
+                            drawPath(
+                                path = path,
+                                color = Color(0xFF0A2472),
+                                style = Stroke(width = 6f, cap = StrokeCap.Round, join = StrokeJoin.Round),
+                            )
+                        }
+                    }
+                }
+                OutlinedButton(
+                    onClick = { strokes.clear(); activeStroke = emptyList() },
+                    shape = RoundedCornerShape(50),
+                ) { Text("Clear") }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val bmp = Bitmap.createBitmap(canvasW, canvasH, Bitmap.Config.ARGB_8888)
+                    val c = Canvas(bmp)
+                    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = AndroidColor.rgb(10, 36, 114)
+                        style = Paint.Style.STROKE
+                        strokeWidth = 7f
+                        strokeCap = Paint.Cap.ROUND
+                        strokeJoin = Paint.Join.ROUND
+                    }
+                    strokes.forEach { pts ->
+                        val p = AndroidPath().apply {
+                            moveTo(pts.first().x, pts.first().y)
+                            pts.drop(1).forEach { lineTo(it.x, it.y) }
+                        }
+                        c.drawPath(p, paint)
+                    }
+                    onSave(bmp)
+                },
+                enabled = strokes.isNotEmpty(),
+                shape = RoundedCornerShape(50),
+            ) { Text("Save PNG") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+@Composable
+fun SettingsScreen(
+    themeMode: ThemePreference,
+    documentCount: Int,
+    vaultSizeBytes: Long,
+    cacheSizeBytes: Long,
+    defaultCountryCode: String,
+    vaultLockEnabled: Boolean,
+    canUseBiometrics: Boolean,
+    onThemeChange: (ThemePreference) -> Unit,
+    onClearCache: () -> Unit,
+    onCountryCodeChange: (String) -> Unit,
+    onExportBackup: (String) -> Unit,
+    onRestoreBackup: (Uri, String) -> Unit,
+    onToggleVaultLock: (Boolean) -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    var showBackupDialog by remember { mutableStateOf(false) }
+    var backupPassword by remember { mutableStateOf("") }
+    var restoreUri by remember { mutableStateOf<Uri?>(null) }
+    var restorePassword by remember { mutableStateOf("") }
+
+    val restorePicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri -> if (uri != null) { restorePassword = ""; restoreUri = uri } }
+
+    if (showBackupDialog) {
+        AlertDialog(
+            onDismissRequest = { showBackupDialog = false },
+            title = { Text("Export Encrypted Backup") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "Creates a single AES-256 encrypted .aurabackup file containing all vault documents & signatures.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    OutlinedTextField(
+                        value = backupPassword,
+                        onValueChange = { backupPassword = it },
+                        label = { Text("Backup password (min 4 chars)") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val pw = backupPassword
+                    showBackupDialog = false
+                    backupPassword = ""
+                    onExportBackup(pw)
+                }) { Text("Create Backup") }
+            },
+            dismissButton = { TextButton(onClick = { showBackupDialog = false }) { Text("Cancel") } },
+        )
+    }
+
+    if (restoreUri != null) {
+        AlertDialog(
+            onDismissRequest = { restoreUri = null },
+            title = { Text("Restore Vault Backup") },
+            text = {
+                OutlinedTextField(
+                    value = restorePassword,
+                    onValueChange = { restorePassword = it },
+                    label = { Text("Backup password") },
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true,
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val u = restoreUri; val pw = restorePassword
+                    restoreUri = null; restorePassword = ""
+                    if (u != null) onRestoreBackup(u, pw)
+                }) { Text("Restore") }
+            },
+            dismissButton = { TextButton(onClick = { restoreUri = null }) { Text("Cancel") } },
+        )
+    }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 18.dp, bottom = 104.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Settings", style = MaterialTheme.typography.displaySmall, color = scheme.onBackground)
+                PrivacyOfflinePill("Zero Cloud · Zero Ads · Zero Watermarks")
+            }
+        }
+        item {
+            AuraHairlineCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("Biometric Vault Lock", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                        Text(
+                            if (canUseBiometrics) {
+                                "Require fingerprint, face, or device PIN when opening AuraDocs."
+                            } else {
+                                "Set up a screen lock in Android Settings to enable Vault Lock."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = scheme.onSurfaceVariant,
+                        )
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Switch(
+                        checked = vaultLockEnabled,
+                        enabled = canUseBiometrics || vaultLockEnabled,
+                        onCheckedChange = onToggleVaultLock,
+                    )
+                }
+            }
+        }
+        item {
+            AuraHairlineCard {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Appearance", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ThemePreference.entries.forEach { pref ->
+                            AuraModePill(
+                                label = pref.label,
+                                selected = themeMode == pref,
+                                onClick = { onThemeChange(pref) },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            AuraHairlineCard {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("WhatsApp Direct Country Code", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("91" to "+91 IN", "1" to "+1 US", "44" to "+44 UK", "971" to "+971 AE").forEach { (code, label) ->
+                            AuraModePill(
+                                label = label,
+                                selected = defaultCountryCode == code,
+                                onClick = { onCountryCodeChange(code) },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            AuraHairlineCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("Local Storage", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                        Text(
+                            "Vault: ${VaultRepository.formatBytes(vaultSizeBytes)} · Cache: ${VaultRepository.formatBytes(cacheSizeBytes)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = scheme.onSurfaceVariant,
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = onClearCache,
+                        enabled = cacheSizeBytes > 0L,
+                        shape = RoundedCornerShape(50),
+                    ) { Text("Clear Cache", maxLines = 1) }
+                }
+            }
+        }
+        item {
+            AuraHairlineCard {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Encrypted Vault Backup (.aurabackup)", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                    Text(
+                        "Export a password-encrypted AES-256 archive of all $documentCount document(s) to move safely between phones.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = { backupPassword = ""; showBackupDialog = true },
+                            shape = RoundedCornerShape(50),
+                            modifier = Modifier.weight(1f),
+                        ) { Text("Export Backup", maxLines = 1) }
+                        OutlinedButton(
+                            onClick = { restorePicker.launch(arrayOf("*/*")) },
+                            shape = RoundedCornerShape(50),
+                            modifier = Modifier.weight(1f),
+                        ) { Text("Restore", maxLines = 1) }
+                    }
+                }
+            }
+        }
+        item {
+            AuraHairlineCard {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Privacy Guarantee", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                    Text(
+                        "AuraDocs does not request INTERNET or All-Files-Access permissions. " +
+                            "All $documentCount document(s) stay inside your phone's private app storage until you explicitly export or share.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+        item {
+            AuraHairlineCard {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("AuraDocs v1.0.0", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                    Text(
+                        "Built from scratch in Kotlin + Jetpack Compose by Kami Likhith.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant,
+                    )
+                    Text(
+                        "Hybrid engine: Google ML Kit Document Scanner + offline fallback + PDFBox-Android.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
