@@ -83,6 +83,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -106,6 +108,7 @@ import com.likhith.auradocs.pipeline.PortalPresets
 import com.likhith.auradocs.pipeline.SmartNamer
 import com.likhith.auradocs.ui.components.AuraHairlineCard
 import com.likhith.auradocs.ui.components.AuraModePill
+import com.likhith.auradocs.ui.components.OFFLINE_DOT_GREEN
 import com.likhith.auradocs.ui.components.PAGE_GUTTER
 import com.likhith.auradocs.ui.components.WHATSAPP_GREEN
 import com.likhith.auradocs.ui.components.WhatsAppIcon
@@ -166,6 +169,69 @@ fun DocumentEditorScreen(
     var showTunePanel by remember { mutableStateOf(false) }
     var showExpiryDialog by remember { mutableStateOf(false) }
     var showOverflowMenu by remember { mutableStateOf(false) }
+    var showAddPageDialog by remember { mutableStateOf(false) }
+    var showModeDialog by remember { mutableStateOf(false) }
+
+    if (showAddPageDialog) {
+        AlertDialog(
+            onDismissRequest = { showAddPageDialog = false },
+            title = { Text("Add Page", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = { showAddPageDialog = false; onAddPagesScan() },
+                        shape = RoundedCornerShape(50),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(Icons.Rounded.DocumentScanner, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(if (doc.mode == DocMode.ID_CARD && doc.pages.size == 1) "Scan Back Side" else "Smart Scan Page", fontWeight = FontWeight.Bold)
+                    }
+                    OutlinedButton(
+                        onClick = { showAddPageDialog = false; onAddPagesGallery() },
+                        shape = RoundedCornerShape(50),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(Icons.Rounded.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Import from Gallery")
+                    }
+                    OutlinedButton(
+                        onClick = { showAddPageDialog = false; onSplitBookSpread() },
+                        shape = RoundedCornerShape(50),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(Icons.Rounded.GridView, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Split 2-Page Book Spread")
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showAddPageDialog = false }) { Text("Cancel") } },
+        )
+    }
+
+    if (showModeDialog) {
+        AlertDialog(
+            onDismissRequest = { showModeDialog = false },
+            title = { Text("Document Type", fontWeight = FontWeight.Bold) },
+            text = {
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    DocMode.entries.forEach { mode ->
+                        AuraModePill(
+                            label = mode.shortLabel,
+                            selected = doc.mode == mode,
+                            onClick = { onModeChange(mode); showModeDialog = false },
+                        )
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showModeDialog = false }) { Text("Close") } },
+        )
+    }
     var tuneBright by remember(activePage?.id, activePage?.adjustments) { mutableFloatStateOf(activePage?.adjustments?.brightness ?: 0f) }
     var tuneContrast by remember(activePage?.id, activePage?.adjustments) { mutableFloatStateOf(activePage?.adjustments?.contrast ?: 1f) }
     var tuneShadow by remember(activePage?.id, activePage?.adjustments) { mutableFloatStateOf(activePage?.adjustments?.shadowLift ?: 0f) }
@@ -503,12 +569,9 @@ fun DocumentEditorScreen(
                     color = scheme.onSurfaceVariant,
                 )
             }
-            // Clean, uncluttered flagship top bar: WhatsApp direct, Share, and Overflow menu
+            // Ultra-clean top bar: WhatsApp direct + Overflow menu (Share & Export live in dedicated bottom bar)
             IconButton(onClick = onQuickWhatsApp) {
                 WhatsAppIcon(size = 21.dp, tint = WHATSAPP_GREEN)
-            }
-            IconButton(onClick = onQuickShare) {
-                Icon(Icons.Rounded.Share, contentDescription = "Share PDF", tint = scheme.onBackground)
             }
             Box {
                 IconButton(onClick = { showOverflowMenu = true }) {
@@ -518,6 +581,11 @@ fun DocumentEditorScreen(
                     expanded = showOverflowMenu,
                     onDismissRequest = { showOverflowMenu = false },
                 ) {
+                    DropdownMenuItem(
+                        text = { Text("Document Type (${doc.mode.shortLabel})") },
+                        leadingIcon = { Icon(Icons.Rounded.Badge, contentDescription = null) },
+                        onClick = { showOverflowMenu = false; showModeDialog = true },
+                    )
                     DropdownMenuItem(
                         text = { Text(if (doc.pinned) "Unpin from Top" else "Pin to Top") },
                         leadingIcon = { Icon(Icons.Rounded.PushPin, contentDescription = null) },
@@ -557,20 +625,50 @@ fun DocumentEditorScreen(
             }
         }
 
-        // Document type switcher
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = PAGE_GUTTER, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            DocMode.entries.forEach { mode ->
-                AuraModePill(
-                    label = mode.shortLabel,
-                    selected = doc.mode == mode,
-                    onClick = { onModeChange(mode) },
-                )
+        // Single clean filter pill strip with disciplined emerald active ring
+        if (activePage != null) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = PAGE_GUTTER, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                FilterPreset.entries.forEach { preset ->
+                    val selected = activePage.filter == preset
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = if (selected) OFFLINE_DOT_GREEN.copy(alpha = 0.14f) else scheme.surfaceContainer,
+                        border = BorderStroke(
+                            0.9.dp,
+                            if (selected) OFFLINE_DOT_GREEN.copy(alpha = 0.8f) else scheme.outline.copy(alpha = 0.30f),
+                        ),
+                        modifier = Modifier.clip(RoundedCornerShape(50)).clickable { onFilterSelect(preset) },
+                    ) {
+                        Text(
+                            text = preset.label,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (selected) scheme.onSurface else scheme.onSurfaceVariant,
+                            maxLines = 1,
+                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp),
+                        )
+                    }
+                }
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = if (activePage.ocrText.isNotBlank()) OFFLINE_DOT_GREEN.copy(alpha = 0.14f) else scheme.surfaceContainer,
+                    border = BorderStroke(0.8.dp, scheme.outline.copy(alpha = 0.30f)),
+                    modifier = Modifier.clip(RoundedCornerShape(50)).clickable { showOcrChoice = true },
+                ) {
+                    Text(
+                        text = "Text (OCR)",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = scheme.onSurfaceVariant,
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp),
+                    )
+                }
             }
         }
 
@@ -706,82 +804,89 @@ fun DocumentEditorScreen(
             }
         }
 
-        // Page strip + Add Side / Add Page
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = PAGE_GUTTER, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        // Centered ‹  1 / N  › pager + balanced emerald-ringed thumbnail strip
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            doc.pages.forEachIndexed { idx, p ->
-                val selected = idx == safeIndex
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = scheme.surfaceContainer,
+                    border = BorderStroke(0.7.dp, scheme.outline.copy(alpha = 0.3f)),
+                ) {
+                    IconButton(
+                        onClick = { onSelectPage((safeIndex - 1).coerceAtLeast(0)) },
+                        enabled = safeIndex > 0,
+                        modifier = Modifier.size(30.dp),
+                    ) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Previous", modifier = Modifier.size(15.dp))
+                    }
+                }
+                Text(
+                    text = "${safeIndex + 1} / ${doc.pages.size}",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = scheme.onBackground,
+                )
+                Surface(
+                    shape = CircleShape,
+                    color = scheme.surfaceContainer,
+                    border = BorderStroke(0.7.dp, scheme.outline.copy(alpha = 0.3f)),
+                ) {
+                    IconButton(
+                        onClick = { onSelectPage((safeIndex + 1).coerceAtMost(doc.pages.lastIndex)) },
+                        enabled = safeIndex < doc.pages.lastIndex,
+                        modifier = Modifier.size(30.dp),
+                    ) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = "Next", modifier = Modifier.size(15.dp))
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = PAGE_GUTTER),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                doc.pages.forEachIndexed { idx, p ->
+                    val selected = idx == safeIndex
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(
+                            if (selected) 2.dp else 0.8.dp,
+                            if (selected) OFFLINE_DOT_GREEN else scheme.outline.copy(alpha = 0.32f),
+                        ),
+                        modifier = Modifier
+                            .size(width = 48.dp, height = 60.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { onSelectPage(idx) },
+                    ) {
+                        AsyncImage(
+                            model = File(p.processedPath),
+                            contentDescription = p.label,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                }
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(
-                        if (selected) 2.dp else 0.8.dp,
-                        if (selected) scheme.onBackground else scheme.outline.copy(alpha = 0.3f),
-                    ),
+                    color = scheme.surfaceContainer,
+                    border = BorderStroke(0.9.dp, scheme.outline.copy(alpha = 0.38f)),
                     modifier = Modifier
-                        .size(width = 48.dp, height = 62.dp)
+                        .size(width = 48.dp, height = 60.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .clickable { onSelectPage(idx) },
+                        .clickable { showAddPageDialog = true },
                 ) {
-                    AsyncImage(
-                        model = File(p.processedPath),
-                        contentDescription = p.label,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                    )
+                    Box(contentAlignment = Alignment.Center) {
+                        Text("+", fontSize = 22.sp, color = scheme.onSurfaceVariant, fontWeight = FontWeight.Medium)
+                    }
                 }
-            }
-            OutlinedButton(
-                onClick = onAddPagesScan,
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(0.8.dp, scheme.outline.copy(alpha = 0.4f)),
-            ) {
-                Icon(Icons.Rounded.DocumentScanner, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(4.dp))
-                Text(if (doc.mode == DocMode.ID_CARD && doc.pages.size == 1) "+ Back Side" else "+ Scan", maxLines = 1)
-            }
-            OutlinedButton(
-                onClick = onAddPagesGallery,
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(0.8.dp, scheme.outline.copy(alpha = 0.4f)),
-            ) {
-                Icon(Icons.Rounded.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(4.dp))
-                Text("+ Photo", maxLines = 1)
-            }
-        }
-
-        // Filter row (non-destructive)
-        if (activePage != null) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = PAGE_GUTTER, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                FilterPreset.entries.forEach { preset ->
-                    AuraModePill(
-                        label = preset.label,
-                        selected = activePage.filter == preset,
-                        onClick = { onFilterSelect(preset) },
-                    )
-                }
-                AuraModePill(
-                    label = if (showTunePanel) "Hide Tune" else "Tune",
-                    selected = showTunePanel || (activePage.adjustments != ImageAdjustments()),
-                    onClick = { showTunePanel = !showTunePanel },
-                )
-                AuraModePill(
-                    label = if (compareMode) "Hide Compare" else "Before / After",
-                    selected = compareMode,
-                    onClick = { compareMode = !compareMode },
-                )
             }
         }
 
@@ -818,52 +923,68 @@ fun DocumentEditorScreen(
             }
         }
 
-        // Labeled Edit Toolbar (every action is self-explanatory at a glance)
-        Surface(
-            color = scheme.surfaceContainerLow,
-            border = BorderStroke(0.8.dp, scheme.outline.copy(alpha = 0.25f)),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+        // Hairline Tray of Rounded-Square Tool Tiles
+        if (activePage != null) {
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = scheme.surfaceContainerLow,
+                border = BorderStroke(0.8.dp, scheme.outline.copy(alpha = 0.32f)),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = PAGE_GUTTER, vertical = 4.dp),
             ) {
                 Row(
                     modifier = Modifier
-                        .weight(1f)
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    if (activePage != null) {
-                        EditorActionChip(Icons.Rounded.Crop, "Crop") { onOpenCrop(activePage) }
-                        EditorActionChip(Icons.Rounded.Draw, "Sign", activeDot = activePage.stamps.isNotEmpty()) { onOpenSign(activePage) }
-                        EditorActionChip(Icons.Rounded.TextFields, "Text", activeDot = activePage.textStamps.isNotEmpty()) { onOpenTextStamp(activePage) }
-                        EditorActionChip(Icons.Rounded.Brush, "Annotate", activeDot = activePage.markupOverlayPath != null) { onOpenAnnotate(activePage) }
-                        EditorActionChip(Icons.Rounded.VisibilityOff, "Mask", activeDot = activePage.redactions.isNotEmpty()) { onOpenRedact(activePage) }
-                        EditorActionChip(Icons.AutoMirrored.Rounded.BrandingWatermark, "Mark", activeDot = activePage.watermark != null) { onOpenWatermark(activePage) }
-                        EditorActionChip(Icons.Rounded.Tune, "Tune", activeDot = !activePage.adjustments.isNeutral()) { showTunePanel = !showTunePanel }
-                        EditorActionChip(Icons.AutoMirrored.Rounded.TextSnippet, "OCR", activeDot = activePage.ocrText.isNotBlank()) { showOcrChoice = true }
-                        EditorActionChip(Icons.AutoMirrored.Rounded.RotateRight, "Rotate") { onRotate() }
-                        EditorActionChip(Icons.Rounded.GridView, "Pages") { onOpenReorder() }
-                        if (doc.pages.size > 1) {
-                            EditorActionChip(Icons.AutoMirrored.Rounded.ArrowBack, "Left", enabled = safeIndex > 0) { onMovePage(-1) }
-                            EditorActionChip(Icons.AutoMirrored.Rounded.ArrowForward, "Right", enabled = safeIndex < doc.pages.lastIndex) { onMovePage(1) }
-                            EditorActionChip(Icons.Rounded.DeleteOutline, "Drop") { onRemovePage() }
-                        }
+                    EditorActionChip(Icons.Rounded.Crop, "Crop") { onOpenCrop(activePage) }
+                    EditorActionChip(Icons.AutoMirrored.Rounded.RotateRight, "Rotate") { onRotate() }
+                    EditorActionChip(Icons.Rounded.Tune, "Tune", activeDot = !activePage.adjustments.isNeutral() || showTunePanel) { showTunePanel = !showTunePanel }
+                    EditorActionChip(Icons.Rounded.TextFields, "Text", activeDot = activePage.textStamps.isNotEmpty()) { onOpenTextStamp(activePage) }
+                    EditorActionChip(Icons.Rounded.Draw, "Sign", activeDot = activePage.stamps.isNotEmpty()) { onOpenSign(activePage) }
+                    EditorActionChip(Icons.Rounded.Brush, "Annotate", activeDot = activePage.markupOverlayPath != null) { onOpenAnnotate(activePage) }
+                    EditorActionChip(Icons.Rounded.VisibilityOff, "Mask", activeDot = activePage.redactions.isNotEmpty()) { onOpenRedact(activePage) }
+                    EditorActionChip(Icons.AutoMirrored.Rounded.BrandingWatermark, "Mark", activeDot = activePage.watermark != null) { onOpenWatermark(activePage) }
+                    EditorActionChip(Icons.Rounded.GridView, "Pages") { onOpenReorder() }
+                    if (doc.pages.size > 1) {
+                        EditorActionChip(Icons.Rounded.DeleteOutline, "Drop") { onRemovePage() }
                     }
                 }
-                Spacer(Modifier.width(8.dp))
-                Button(
-                    onClick = { showExportSheet = true },
-                    shape = RoundedCornerShape(50),
-                    modifier = Modifier.heightIn(min = 44.dp),
-                ) {
-                    Icon(Icons.Rounded.PictureAsPdf, contentDescription = null, modifier = Modifier.size(17.dp))
-                    Spacer(Modifier.width(5.dp))
-                    Text("Export", fontWeight = FontWeight.Bold)
+            }
+        }
+
+        // Dedicated Bottom 2-Button Action Bar (Share + Export PDF)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = PAGE_GUTTER, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OutlinedButton(
+                onClick = onQuickShare,
+                shape = RoundedCornerShape(50),
+                border = BorderStroke(0.9.dp, scheme.outline.copy(alpha = 0.45f)),
+                modifier = Modifier.weight(0.75f).heightIn(min = 48.dp),
+            ) {
+                Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(18.dp), tint = scheme.onSurface)
+                Spacer(Modifier.width(6.dp))
+                Text("Share", fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
+            }
+            Box(
+                modifier = Modifier
+                    .weight(1.25f)
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(Brush.horizontalGradient(listOf(Color(0xFF22C55E), Color(0xFF16A34A))))
+                    .clickable { showExportSheet = true },
+                contentAlignment = Alignment.Center,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.PictureAsPdf, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Export PDF", fontWeight = FontWeight.Bold, color = Color.White)
                 }
             }
         }
@@ -881,35 +1002,37 @@ private fun EditorActionChip(
     val scheme = MaterialTheme.colorScheme
     val tint = when {
         !enabled -> scheme.onSurfaceVariant.copy(alpha = 0.35f)
-        activeDot -> scheme.onBackground
+        activeDot -> OFFLINE_DOT_GREEN
         else -> scheme.onSurface
     }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
+            .width(56.dp)
             .clip(RoundedCornerShape(12.dp))
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 9.dp, vertical = 5.dp),
+            .padding(vertical = 3.dp),
     ) {
-        Box {
-            Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(20.dp))
-            if (activeDot) {
-                Box(
-                    modifier = Modifier
-                        .size(6.dp)
-                        .align(Alignment.TopEnd)
-                        .clip(CircleShape)
-                        .background(scheme.onBackground),
-                )
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = if (activeDot) OFFLINE_DOT_GREEN.copy(alpha = 0.14f) else scheme.surfaceContainerHigh,
+            border = BorderStroke(
+                0.7.dp,
+                if (activeDot) OFFLINE_DOT_GREEN.copy(alpha = 0.6f) else scheme.outline.copy(alpha = 0.22f),
+            ),
+            modifier = Modifier.size(40.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(20.dp))
             }
         }
-        Spacer(Modifier.height(2.dp))
+        Spacer(Modifier.height(4.dp))
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
             fontSize = 10.sp,
             fontWeight = if (activeDot) FontWeight.Bold else FontWeight.Medium,
-            color = tint,
+            color = if (activeDot) scheme.onSurface else scheme.onSurfaceVariant,
             maxLines = 1,
         )
     }
