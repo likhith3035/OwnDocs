@@ -76,6 +76,8 @@ import com.likhith.auradocs.ui.components.AuraHairlineCard
 import com.likhith.auradocs.ui.components.AuraModePill
 import com.likhith.auradocs.ui.components.AuraQuickActionChip
 import com.likhith.auradocs.ui.components.AuraStatBadge
+import com.likhith.auradocs.ui.components.FileGlyphKind
+import com.likhith.auradocs.ui.components.MiniFileGlyph
 import com.likhith.auradocs.ui.components.PAGE_GUTTER
 import com.likhith.auradocs.ui.components.PrivacyOfflinePill
 import com.likhith.auradocs.ui.components.WHATSAPP_GREEN
@@ -371,10 +373,10 @@ fun VaultScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(
-                            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(scheme.surfaceContainerHigh),
+                            modifier = Modifier.size(48.dp),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(Icons.Rounded.Description, contentDescription = null, tint = scheme.onSurface)
+                            MiniFileGlyph(kind = FileGlyphKind.DOCX, size = 44.dp)
                         }
                         Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

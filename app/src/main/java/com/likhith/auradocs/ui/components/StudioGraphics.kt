@@ -27,62 +27,41 @@ import androidx.compose.ui.unit.dp
  */
 @Composable
 fun WordStudioMiniGraphic(modifier: Modifier = Modifier) {
-    val scheme = MaterialTheme.colorScheme
     MiniGraphicSurface(modifier) {
-        Canvas(modifier = Modifier.width(56.dp).height(40.dp)) {
-            val w = size.width; val h = size.height
-            // Mini document page
-            drawRoundRect(
-                color = scheme.onSurface.copy(alpha = 0.14f),
-                topLeft = Offset(w * 0.18f, h * 0.04f),
-                size = Size(w * 0.64f, h * 0.92f),
-                cornerRadius = CornerRadius(6f, 6f),
-                style = Stroke(width = 1.4.dp.toPx()),
-            )
-            // Header rule
-            drawLine(scheme.onSurface, Offset(w * 0.28f, h * 0.24f), Offset(w * 0.56f, h * 0.24f), 2.4.dp.toPx(), StrokeCap.Round)
-            // Body lines
-            drawLine(scheme.onSurfaceVariant, Offset(w * 0.28f, h * 0.42f), Offset(w * 0.72f, h * 0.42f), 1.6.dp.toPx(), StrokeCap.Round)
-            drawLine(scheme.onSurfaceVariant, Offset(w * 0.28f, h * 0.56f), Offset(w * 0.66f, h * 0.56f), 1.6.dp.toPx(), StrokeCap.Round)
-            // Mini table box
-            drawRect(scheme.onSurfaceVariant.copy(alpha = 0.7f), Offset(w * 0.28f, h * 0.68f), Size(w * 0.44f, h * 0.20f), style = Stroke(1.dp.toPx()))
-            drawLine(scheme.onSurfaceVariant.copy(alpha = 0.7f), Offset(w * 0.50f, h * 0.68f), Offset(w * 0.50f, h * 0.88f), 1.dp.toPx())
-        }
+        MiniFileGlyph(kind = FileGlyphKind.DOCX, size = 38.dp)
     }
 }
 
 @Composable
 fun ConvertHubMiniGraphic(modifier: Modifier = Modifier) {
-    val scheme = MaterialTheme.colorScheme
     MiniGraphicSurface(modifier) {
-        Canvas(modifier = Modifier.width(62.dp).height(40.dp)) {
-            val w = size.width; val h = size.height
-            // Left PDF block
-            drawRoundRect(scheme.onSurface.copy(alpha = 0.20f), Offset(w * 0.06f, h * 0.16f), Size(w * 0.30f, h * 0.68f), CornerRadius(5f, 5f))
-            drawLine(scheme.onSurface, Offset(w * 0.12f, h * 0.42f), Offset(w * 0.30f, h * 0.42f), 1.8.dp.toPx(), StrokeCap.Round)
-            drawLine(scheme.onSurfaceVariant, Offset(w * 0.12f, h * 0.58f), Offset(w * 0.26f, h * 0.58f), 1.5.dp.toPx(), StrokeCap.Round)
-            // Bidirectional arrows
-            drawLine(OFFLINE_DOT_GREEN, Offset(w * 0.41f, h * 0.42f), Offset(w * 0.59f, h * 0.42f), 2.dp.toPx(), StrokeCap.Round)
-            drawLine(scheme.onSurface, Offset(w * 0.41f, h * 0.58f), Offset(w * 0.59f, h * 0.58f), 2.dp.toPx(), StrokeCap.Round)
-            // Right DOCX block
-            drawRoundRect(scheme.onSurface.copy(alpha = 0.90f), Offset(w * 0.64f, h * 0.16f), Size(w * 0.30f, h * 0.68f), CornerRadius(5f, 5f))
-            drawLine(scheme.background, Offset(w * 0.70f, h * 0.42f), Offset(w * 0.88f, h * 0.42f), 1.8.dp.toPx(), StrokeCap.Round)
-            drawLine(scheme.background.copy(alpha = 0.7f), Offset(w * 0.70f, h * 0.58f), Offset(w * 0.84f, h * 0.58f), 1.5.dp.toPx(), StrokeCap.Round)
+        androidx.compose.foundation.layout.Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp),
+        ) {
+            MiniFileGlyph(kind = FileGlyphKind.PDF, size = 30.dp)
+            Canvas(modifier = Modifier.width(12.dp).height(16.dp)) {
+                drawLine(OFFLINE_DOT_GREEN, Offset(0f, size.height * 0.34f), Offset(size.width, size.height * 0.34f), 2.dp.toPx(), StrokeCap.Round)
+                drawLine(Color(0xFF94A3B8), Offset(0f, size.height * 0.68f), Offset(size.width, size.height * 0.68f), 2.dp.toPx(), StrokeCap.Round)
+            }
+            MiniFileGlyph(kind = FileGlyphKind.DOCX, size = 30.dp)
         }
     }
 }
 
 @Composable
 fun CompressionLabMiniGraphic(modifier: Modifier = Modifier) {
-    val scheme = MaterialTheme.colorScheme
     MiniGraphicSurface(modifier) {
-        Canvas(modifier = Modifier.width(62.dp).height(40.dp)) {
-            val w = size.width; val h = size.height
-            // Before bar (full width)
-            drawRoundRect(scheme.onSurfaceVariant.copy(alpha = 0.38f), Offset(w * 0.08f, h * 0.22f), Size(w * 0.84f, h * 0.18f), CornerRadius(10f, 10f))
-            // After bar (compact emerald!)
-            drawRoundRect(OFFLINE_DOT_GREEN, Offset(w * 0.08f, h * 0.58f), Size(w * 0.28f, h * 0.18f), CornerRadius(10f, 10f))
-            drawLine(scheme.onSurfaceVariant, Offset(w * 0.44f, h * 0.67f), Offset(w * 0.76f, h * 0.67f), 1.6.dp.toPx(), StrokeCap.Round)
+        androidx.compose.foundation.layout.Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+        ) {
+            MiniFileGlyph(kind = FileGlyphKind.ZIP, size = 32.dp)
+            Canvas(modifier = Modifier.width(24.dp).height(24.dp)) {
+                val w = size.width; val h = size.height
+                drawRoundRect(Color(0xFF64748B).copy(alpha = 0.45f), Offset(0f, h * 0.22f), Size(w, h * 0.2f), CornerRadius(6f, 6f))
+                drawRoundRect(OFFLINE_DOT_GREEN, Offset(0f, h * 0.58f), Size(w * 0.48f, h * 0.2f), CornerRadius(6f, 6f))
+            }
         }
     }
 }

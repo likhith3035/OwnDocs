@@ -73,7 +73,9 @@ import com.likhith.auradocs.data.DocMode
 import com.likhith.auradocs.docx.WordDocument
 import com.likhith.auradocs.ui.AuraDocsUiState
 import com.likhith.auradocs.ui.components.AuraHairlineCard
+import com.likhith.auradocs.ui.components.FileGlyphKind
 import com.likhith.auradocs.ui.components.FileTypeFoldBadge
+import com.likhith.auradocs.ui.components.MiniFileGlyph
 import com.likhith.auradocs.ui.components.OFFLINE_DOT_GREEN
 import com.likhith.auradocs.ui.components.PAGE_GUTTER
 import com.likhith.auradocs.ui.components.WHATSAPP_GREEN
@@ -366,7 +368,7 @@ fun HomeDashboardScreen(
                         label = "Word\nStudio",
                         onClick = onOpenNewWordDoc,
                         modifier = Modifier.weight(1f),
-                        iconContent = { Icon(Icons.Rounded.Description, null, tint = scheme.onSurface, modifier = Modifier.size(21.dp)) },
+                        iconContent = { MiniFileGlyph(kind = FileGlyphKind.DOCX, size = 24.dp) },
                     )
                     SquareQuickAction(
                         label = "Convert\nHub",
@@ -378,7 +380,7 @@ fun HomeDashboardScreen(
                         label = "Compress\nFiles",
                         onClick = onOpenCompressionLab,
                         modifier = Modifier.weight(1f),
-                        iconContent = { Icon(Icons.Rounded.Compress, null, tint = scheme.onSurface, modifier = Modifier.size(21.dp)) },
+                        iconContent = { MiniFileGlyph(kind = FileGlyphKind.ZIP, size = 24.dp) },
                     )
                     SquareQuickAction(
                         label = "ID Card\nStudio",
@@ -548,7 +550,7 @@ private fun RecentDocRow(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            FileTypeFoldBadge(label = badgeLabel, accentColor = badgeColor)
+            FileTypeFoldBadge(label = badgeLabel, accentColor = badgeColor, locked = locked)
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {

@@ -144,6 +144,7 @@ fun ToolsScreen(
     onOpenCompressionLab: () -> Unit,
     onOpenConvertHub: () -> Unit,
     onOpenCameraStudio: () -> Unit,
+    onOpenPassportStudio: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     var splitUri by remember { mutableStateOf<Uri?>(null) }
@@ -492,7 +493,7 @@ fun ToolsScreen(
                 }
             }
             item {
-                AuraHairlineCard(onClick = { onImportGallery(DocMode.PORTAL_MEDIA) }) {
+                AuraHairlineCard(onClick = onOpenPassportStudio) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -500,8 +501,20 @@ fun ToolsScreen(
                     ) {
                         PassportGridMiniGraphic()
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text("4×6\" Passport Photo Sheet", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                            Text("8 × 35×45 mm photos with cut guides.", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("Passport Photo Studio", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                Surface(shape = RoundedCornerShape(4.dp), color = OFFLINE_DOT_GREEN.copy(alpha = 0.16f)) {
+                                    Text(
+                                        "BG + 2/4/6/8",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontSize = 8.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = OFFLINE_DOT_GREEN,
+                                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
+                                    )
+                                }
+                            }
+                            Text("Remove BG offline, plain colors & cut-guide sheets.", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
                         }
                         Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = scheme.onSurfaceVariant)
                     }

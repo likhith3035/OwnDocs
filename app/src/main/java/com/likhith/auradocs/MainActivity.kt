@@ -95,6 +95,7 @@ import com.likhith.auradocs.pipeline.ExtractedFieldType
 import com.likhith.auradocs.pipeline.SmartFieldExtractor
 import com.likhith.auradocs.ui.screens.AnnotateScreen
 import com.likhith.auradocs.ui.screens.CameraXStudioScreen
+import com.likhith.auradocs.ui.screens.PassportStudioScreen
 import com.likhith.auradocs.ui.screens.CompressionLabScreen
 import com.likhith.auradocs.ui.screens.ConvertHubScreen
 import com.likhith.auradocs.ui.screens.CropLoupeScreen
@@ -341,6 +342,7 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
     val hasFullscreenOverlay =
         activeDoc != null || activeWordDoc != null || state.compressionLabOpen || state.convertHubOpen ||
             state.cameraStudioOpen ||
+        state.passportStudioOpen ||
             croppingPage != null || signingPage != null ||
             redactingPage != null || watermarkingPage != null || textStampingPage != null || annotatingPage != null || state.reorderSheetOpen
 
@@ -370,6 +372,7 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
             state.compressionLabOpen -> vm.openCompressionLab(false)
             state.convertHubOpen -> vm.openConvertHub(false)
             state.cameraStudioOpen -> vm.openCameraStudio(false)
+        state.passportStudioOpen -> vm.closePassportStudio()
             activeDoc != null -> vm.closeDocument()
             state.selectedTab != 0 -> vm.selectTab(0)
             else -> showExitDialog = true
@@ -802,6 +805,7 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
                 state.compressionLabOpen -> "compress-lab"
                 state.convertHubOpen -> "convert-hub"
                 state.cameraStudioOpen -> "camera-studio"
+            state.passportStudioOpen -> "passport-studio"
                 croppingPage != null -> "crop-${croppingPage.id}"
                 signingPage != null -> "sign-${signingPage.id}"
                 redactingPage != null -> "redact-${redactingPage.id}"
@@ -859,6 +863,16 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
                             onDocxToPdf = { uri -> vm.importDocxToStudio(uri, alsoExportPdf = true) },
                             onImagesToWord = vm::convertImagesToWord,
                             onTextFileToWord = vm::importTextFileToWord,
+                        )
+                    }
+                    state.passportStudioOpen -> {
+                        PassportStudioScreen(
+                            initialSourcePath = state.passportSourcePath,
+                            onClose = vm::closePassportStudio,
+                            onExportSheetPdf = vm::exportPassportSheetPdf,
+                            onExportSheetJpg = vm::exportPassportSheetJpg,
+                            onExportSingleKb = vm::exportPassportSingleExactKb,
+                            onShareWhatsApp = vm::sharePassportWhatsApp,
                         )
                     }
                     state.cameraStudioOpen -> {
@@ -964,7 +978,10 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
                             onOpenReorder = { vm.setReorderSheetOpen(true) },
                             onRunOcr = vm::runOcrOnActivePage,
                             onExportSearchablePdf = vm::exportActiveAsSearchablePdf,
-                            onExportPassportSheet = { vm.exportPassportSheet4x6(savePublic = true) },
+                            onExportPassportSheet = {
+                                val src = activeDoc.pages.getOrNull(state.activePageIndex)?.processedPath
+                                vm.openPassportStudio(src)
+                            },
                             onExportComboPack = vm::exportExamComboPack,
                             onMovePage = vm::moveActivePage,
                             onReorderPage = vm::reorderPage,
@@ -1001,6 +1018,7 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
                             onOpenCompressionLab = { vm.openCompressionLab(true) },
                             onOpenConvertHub = { vm.openConvertHub(true) },
                             onOpenCameraStudio = { vm.openCameraStudio(true, DocMode.ID_CARD) },
+                            onOpenPassportStudio = { vm.openPassportStudio(null) },
                         )
                     }
                     state.selectedTab == 4 -> {

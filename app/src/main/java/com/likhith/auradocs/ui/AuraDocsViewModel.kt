@@ -32,6 +32,9 @@ import com.likhith.auradocs.pipeline.ImageFilters
 import com.likhith.auradocs.pipeline.OcrEngine
 import com.likhith.auradocs.pipeline.OcrScript
 import com.likhith.auradocs.pipeline.OutputImageFormat
+import com.likhith.auradocs.pipeline.PassportBackgroundEngine
+import com.likhith.auradocs.pipeline.PassportPhotoSize
+import com.likhith.auradocs.pipeline.PassportSheetPlan
 import com.likhith.auradocs.pipeline.PdfCompressionLevel
 import com.likhith.auradocs.pipeline.PdfEngine
 import com.likhith.auradocs.pipeline.PortalPreset
@@ -69,6 +72,8 @@ data class AuraDocsUiState(
     val compressionLabOpen: Boolean = false,
     val convertHubOpen: Boolean = false,
     val cameraStudioOpen: Boolean = false,
+    val passportStudioOpen: Boolean = false,
+    val passportSourcePath: String? = null,
     val lastCompressionSummary: CompressionSummary? = null,
     val activePageIndex: Int = 0,
     val croppingPageId: String? = null,
@@ -1473,6 +1478,120 @@ class AuraDocsViewModel(application: Application) : AndroidViewModel(application
                         "Could not save file."
                     },
                 )
+            }
+        }
+    }
+
+    fun openPassportStudio(sourcePath: String? = null) {
+        _state.update { it.copy(passportStudioOpen = true, passportSourcePath = sourcePath) }
+    }
+
+    fun closePassportStudio() {
+        _state.update { it.copy(passportStudioOpen = false, passportSourcePath = null) }
+    }
+
+    fun exportPassportSheetPdf(portrait: Bitmap, plan: PassportSheetPlan) {
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true, statusMessage = "Building ${plan.slots.size}-copy Passport PDF...") }
+            runCatching {
+                val outFile = repository.createExportFile("OwnDocs_Passport_${plan.slots.size}x_${System.currentTimeMillis()}.pdf")
+                PassportBackgroundEngine.exportSheetPdf(portrait, plan, outFile)
+                repository.saveToPublicStorage(outFile, "application/pdf")
+                val size = outFile.length()
+                _state.update {
+                    it.copy(
+                        busy = false,
+                        statusMessage = "Saved ${plan.slots.size}-copy PDF (${VaultRepository.formatBytes(size)}) to Downloads/OwnDocs.",
+                        lastExport = ExportResult(
+                            fileName = outFile.name,
+                            path = outFile.absolutePath,
+                            mimeType = "application/pdf",
+                            sizeBytes = size,
+                        ),
+                    )
+                }
+            }.onFailure { err ->
+                _state.update { it.copy(busy = false, statusMessage = "Passport PDF error: ${err.message}") }
+            }
+        }
+    }
+
+    fun exportPassportSheetJpg(portrait: Bitmap, plan: PassportSheetPlan) {
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true, statusMessage = "Rendering 300 DPI ${plan.slots.size}-copy JPG...") }
+            runCatching {
+                val outFile = repository.createExportFile("OwnDocs_Passport_${plan.slots.size}x_${System.currentTimeMillis()}.jpg")
+                withContext(Dispatchers.Default) {
+                    val sheet = PassportBackgroundEngine.renderSheetBitmap(portrait, plan, dpi = 300)
+                    FileOutputStream(outFile).use { sheet.compress(Bitmap.CompressFormat.JPEG, 94, it) }
+                    sheet.recycle()
+                }
+                repository.saveToPublicStorage(outFile, "image/jpeg")
+                val size = outFile.length()
+                _state.update {
+                    it.copy(
+                        busy = false,
+                        statusMessage = "Saved 300 DPI sheet (${VaultRepository.formatBytes(size)}) to Pictures/OwnDocs.",
+                        lastExport = ExportResult(
+                            fileName = outFile.name,
+                            path = outFile.absolutePath,
+                            mimeType = "image/jpeg",
+                            sizeBytes = size,
+                        ),
+                    )
+                }
+            }.onFailure { err ->
+                _state.update { it.copy(busy = false, statusMessage = "Passport JPG error: ${err.message}") }
+            }
+        }
+    }
+
+    fun exportPassportSingleExactKb(portrait: Bitmap, maxKb: Int, size: PassportPhotoSize) {
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true, statusMessage = "Compressing portrait ≤ $maxKb KB...") }
+            runCatching {
+                val outFile = repository.createExportFile("OwnDocs_Photo_${maxKb}KB_${System.currentTimeMillis()}.jpg")
+                val compressed = withContext(Dispatchers.Default) {
+                    ExactKbCompressor.compressToTargetKb(
+                        source = portrait,
+                        targetMaxKb = maxKb,
+                        exactWidthPx = size.exportWidthPx,
+                        exactHeightPx = size.exportHeightPx,
+                    )
+                }
+                withContext(Dispatchers.IO) { outFile.writeBytes(compressed.bytes) }
+                val finalBytes = compressed.bytes.size.toLong()
+                repository.saveToPublicStorage(outFile, "image/jpeg")
+                _state.update {
+                    it.copy(
+                        busy = false,
+                        statusMessage = "Saved portrait (${VaultRepository.formatBytes(finalBytes)}) to Pictures/OwnDocs.",
+                        lastExport = ExportResult(
+                            fileName = outFile.name,
+                            path = outFile.absolutePath,
+                            mimeType = "image/jpeg",
+                            sizeBytes = finalBytes,
+                            qualityUsed = compressed.qualityUsed,
+                            dimensions = "${compressed.width}×${compressed.height} px",
+                        ),
+                    )
+                }
+            }.onFailure { err ->
+                _state.update { it.copy(busy = false, statusMessage = "Portrait export error: ${err.message}") }
+            }
+        }
+    }
+
+    fun sharePassportWhatsApp(portrait: Bitmap, plan: PassportSheetPlan) {
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true, statusMessage = "Preparing sheet for WhatsApp...") }
+            runCatching {
+                val outFile = repository.createExportFile("OwnDocs_Passport_${plan.slots.size}x_${System.currentTimeMillis()}.pdf")
+                PassportBackgroundEngine.exportSheetPdf(portrait, plan, outFile)
+                _state.update { it.copy(busy = false, statusMessage = null) }
+                repository.shareFile(outFile, "application/pdf")
+            }.onFailure { err ->
+                _state.update { it.copy(busy = false, statusMessage = "Share error: ${err.message}") }
             }
         }
     }

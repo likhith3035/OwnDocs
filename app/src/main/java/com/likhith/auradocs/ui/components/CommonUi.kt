@@ -372,49 +372,21 @@ fun AuraFloatingDock(
 
 /**
  * Crisp folded document micro-badge (`DOCX` blue, `PDF` crimson, `IMG` emerald)
- * giving instant scannability in Recent Documents while staying disciplined and classy.
+ * powered by [FileTypeBadge] for instant visual scannability.
  */
 @Composable
 fun FileTypeFoldBadge(
     label: String,
     accentColor: Color,
     modifier: Modifier = Modifier,
+    locked: Boolean = false,
 ) {
-    Surface(
-        modifier = modifier.size(width = 40.dp, height = 46.dp),
-        shape = RoundedCornerShape(8.dp),
-        color = Color(0xFFF3F4F6),
-        border = BorderStroke(0.6.dp, Color.Black.copy(alpha = 0.08f)),
-    ) {
-        Box {
-            // Subtle folded corner triangle look
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .size(10.dp)
-                    .background(Color(0xFFD1D5DB)),
-            )
-            // Crisp bottom color strip with type label
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .padding(horizontal = 3.dp, vertical = 4.dp)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(accentColor)
-                    .padding(vertical = 2.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = label,
-                    fontSize = 8.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = Color.White,
-                    maxLines = 1,
-                )
-            }
-        }
-    }
+    FileTypeBadge(
+        label = label,
+        accentColor = accentColor,
+        locked = locked,
+        modifier = modifier,
+    )
 }
 
 fun formatRelativeTime(timestampMs: Long, nowMs: Long = System.currentTimeMillis()): String {

@@ -113,6 +113,9 @@ dependencies {
     implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
     implementation("com.google.android.gms:play-services-mlkit-text-recognition-devanagari:16.0.1")
 
+    // Offline-first hybrid Passport Selfie Segmentation (bundled TFLite model: works instantly offline!)
+    implementation("com.google.mlkit:segmentation-selfie:16.0.0-beta6")
+
     // Offline PDF merge / split / AES-256 lock / unlock / searchable text layer (Apache 2.0, Play-Store safe)
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
 

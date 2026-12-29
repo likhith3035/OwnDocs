@@ -59,6 +59,8 @@ import com.likhith.auradocs.pipeline.OutputImageFormat
 import com.likhith.auradocs.pipeline.PdfCompressionLevel
 import com.likhith.auradocs.ui.components.AuraHairlineCard
 import com.likhith.auradocs.ui.components.AuraModePill
+import com.likhith.auradocs.ui.components.FileGlyphKind
+import com.likhith.auradocs.ui.components.MiniFileGlyph
 import com.likhith.auradocs.ui.components.PAGE_GUTTER
 
 /**
@@ -373,7 +375,9 @@ fun ConvertHubScreen(
             AuraHairlineCard {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(Icons.Rounded.SwapHoriz, contentDescription = null)
+                        MiniFileGlyph(kind = FileGlyphKind.PDF, size = 26.dp)
+                        Text("→", style = MaterialTheme.typography.titleMedium, color = scheme.onSurfaceVariant)
+                        MiniFileGlyph(kind = FileGlyphKind.DOCX, size = 26.dp)
                         Text("PDF → Editable Word (.docx)", style = MaterialTheme.typography.titleMedium)
                     }
                     Row(
@@ -407,7 +411,9 @@ fun ConvertHubScreen(
             AuraHairlineCard {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(Icons.Rounded.Description, contentDescription = null)
+                        MiniFileGlyph(kind = FileGlyphKind.DOCX, size = 26.dp)
+                        Text("→", style = MaterialTheme.typography.titleMedium, color = scheme.onSurfaceVariant)
+                        MiniFileGlyph(kind = FileGlyphKind.PDF, size = 26.dp)
                         Text("Word (.docx) → PDF / Edit", style = MaterialTheme.typography.titleMedium)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
