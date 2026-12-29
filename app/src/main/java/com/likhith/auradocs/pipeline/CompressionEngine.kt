@@ -101,13 +101,27 @@ object CompressionEngine {
         targetMaxKb: Int?,
         grayscale: Boolean,
         outFile: File,
+        exactWidthPx: Int? = null,
+        exactHeightPx: Int? = null,
     ): CompressionSummary = withContext(Dispatchers.IO) {
         val origSize = getUriSize(context, uri)
-        val raw = ImageFilters.decodeUprightBitmap(context, uri, maxDimension = maxDimension ?: 2400)
+        val decodeCap = if (exactWidthPx != null && exactHeightPx != null) {
+            max(maxDimension ?: 2400, max(exactWidthPx, exactHeightPx))
+        } else {
+            maxDimension ?: 2400
+        }
+        val raw = ImageFilters.decodeUprightBitmap(context, uri, maxDimension = decodeCap)
             ?: error("Could not decode image")
+        val sized = if (exactWidthPx != null && exactHeightPx != null) {
+            val fit = ExactKbCompressor.fitCenterWhiteCanvas(raw, exactWidthPx.coerceIn(40, 4000), exactHeightPx.coerceIn(40, 4000))
+            raw.recycle()
+            fit
+        } else {
+            raw
+        }
         val working = if (grayscale) {
-            val g = toGrayscale(raw); raw.recycle(); g
-        } else raw
+            val g = toGrayscale(sized); sized.recycle(); g
+        } else sized
 
         val bytes = when {
             targetMaxKb != null && format != OutputImageFormat.PNG -> {
@@ -140,6 +154,8 @@ object CompressionEngine {
         targetMaxKb: Int?,
         grayscale: Boolean,
         outZip: File,
+        exactWidthPx: Int? = null,
+        exactHeightPx: Int? = null,
     ): CompressionSummary = withContext(Dispatchers.IO) {
         var origTotal = 0L
         val tempFiles = mutableListOf<File>()
@@ -147,7 +163,7 @@ object CompressionEngine {
             uris.forEachIndexed { idx, uri ->
                 origTotal += getUriSize(context, uri)
                 val tmp = File(context.cacheDir, "bcomp_${idx}_${System.currentTimeMillis()}.${format.extension}")
-                compressImageUri(context, uri, format, quality, maxDimension, targetMaxKb, grayscale, tmp)
+                compressImageUri(context, uri, format, quality, maxDimension, targetMaxKb, grayscale, tmp, exactWidthPx, exactHeightPx)
                 tempFiles.add(tmp)
             }
             createZipFromFiles(tempFiles, outZip)

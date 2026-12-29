@@ -55,8 +55,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.likhith.auradocs.data.VaultRepository
 import com.likhith.auradocs.pipeline.CompressionSummary
+import com.likhith.auradocs.pipeline.CustomSizeMath
 import com.likhith.auradocs.pipeline.OutputImageFormat
 import com.likhith.auradocs.pipeline.PdfCompressionLevel
+import com.likhith.auradocs.pipeline.SizeUnit
 import com.likhith.auradocs.ui.components.AuraHairlineCard
 import com.likhith.auradocs.ui.components.AuraModePill
 import com.likhith.auradocs.ui.components.FileGlyphKind
@@ -74,7 +76,7 @@ fun CompressionLabScreen(
     lastSummary: CompressionSummary?,
     onBack: () -> Unit,
     onCompressPdf: (Uri, PdfCompressionLevel, Int?, Boolean) -> Unit,
-    onCompressImages: (List<Uri>, OutputImageFormat, Int, Int?, Int?, Boolean, Boolean) -> Unit,
+    onCompressImages: (List<Uri>, OutputImageFormat, Int, Int?, Int?, Boolean, Boolean, Int?, Int?) -> Unit,
     onShareSummary: (CompressionSummary) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -88,6 +90,10 @@ fun CompressionLabScreen(
     var imgMaxDim by remember { mutableStateOf<Int?>(1920) }
     var useExactKbForImg by remember { mutableStateOf(false) }
     var batchZip by remember { mutableStateOf(false) }
+    var useCustomSize by remember { mutableStateOf(false) }
+    var sizeUnit by remember { mutableStateOf(SizeUnit.PX) }
+    var customWText by remember { mutableStateOf("240") }
+    var customHText by remember { mutableStateOf("320") }
 
     val pdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -98,7 +104,24 @@ fun CompressionLabScreen(
     val imgPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(25)) { uris ->
         if (uris.isNotEmpty()) {
             val kb = if (useExactKbForImg) targetKbText.toIntOrNull()?.coerceIn(10, 10000) else null
-            onCompressImages(uris, imgFormat, imgQuality.toInt(), imgMaxDim, kb, grayscale, batchZip || uris.size > 1)
+            val resolved = if (useCustomSize) {
+                val w = customWText.toFloatOrNull() ?: 240f
+                val h = customHText.toFloatOrNull() ?: 320f
+                CustomSizeMath.resolvePx(w, h, sizeUnit, dpi = 300)
+            } else {
+                null
+            }
+            onCompressImages(
+                uris,
+                imgFormat,
+                imgQuality.toInt(),
+                imgMaxDim,
+                kb,
+                grayscale,
+                batchZip || uris.size > 1,
+                resolved?.first,
+                resolved?.second,
+            )
         }
     }
 
@@ -206,6 +229,59 @@ fun CompressionLabScreen(
                         ) {
                             listOf(null to "Original", 1920 to "1920px", 1280 to "1280px", 800 to "800px").forEach { (dim, lbl) ->
                                 AuraModePill(lbl, selected = imgMaxDim == dim, onClick = { imgMaxDim = dim })
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("Custom Width × Height (px / cm)", style = MaterialTheme.typography.bodyMedium)
+                            Switch(checked = useCustomSize, onCheckedChange = { useCustomSize = it })
+                        }
+
+                        if (useCustomSize) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                SizeUnit.entries.forEach { u ->
+                                    AuraModePill(
+                                        label = if (u == SizeUnit.CM) "cm (300 DPI)" else "px",
+                                        selected = sizeUnit == u,
+                                        onClick = {
+                                            sizeUnit = u
+                                            if (u == SizeUnit.CM) { customWText = "3.5"; customHText = "4.5" }
+                                            else { customWText = "240"; customHText = "320" }
+                                        },
+                                    )
+                                }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                OutlinedTextField(
+                                    value = customWText,
+                                    onValueChange = { s -> customWText = s.filter { it.isDigit() || it == '.' }.take(6) },
+                                    label = { Text("Width (${sizeUnit.label})") },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                OutlinedTextField(
+                                    value = customHText,
+                                    onValueChange = { s -> customHText = s.filter { it.isDigit() || it == '.' }.take(6) },
+                                    label = { Text("Height (${sizeUnit.label})") },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                            val pw = customWText.toFloatOrNull() ?: 0f
+                            val ph = customHText.toFloatOrNull() ?: 0f
+                            if (pw > 0f && ph > 0f) {
+                                val (rx, ry) = CustomSizeMath.resolvePx(pw, ph, sizeUnit, dpi = 300)
+                                Text(
+                                    "Output size: $rx × $ry px",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = scheme.primary,
+                                )
                             }
                         }
 

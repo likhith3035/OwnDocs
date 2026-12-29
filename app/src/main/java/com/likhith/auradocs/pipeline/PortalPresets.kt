@@ -156,3 +156,24 @@ data class ExamComboPack(
     val signMaxKb: Int,
     val pdfMaxKb: Int,
 )
+
+enum class SizeUnit(val label: String) {
+    PX("px"),
+    CM("cm"),
+}
+
+object CustomSizeMath {
+    /** Converts centimeters to exact pixels at print DPI (default 300 DPI). */
+    fun cmToPx(cm: Float, dpi: Int = 300): Int =
+        ((cm / 2.54f) * dpi).toInt().coerceIn(40, 4000)
+
+    /** Resolves user-typed Width × Height (`px` or `cm`) into safe exact pixel dimensions. */
+    fun resolvePx(width: Float, height: Float, unit: SizeUnit, dpi: Int = 300): Pair<Int, Int> {
+        val safeW = width.coerceAtLeast(0.5f)
+        val safeH = height.coerceAtLeast(0.5f)
+        return when (unit) {
+            SizeUnit.PX -> safeW.toInt().coerceIn(40, 4000) to safeH.toInt().coerceIn(40, 4000)
+            SizeUnit.CM -> cmToPx(safeW, dpi) to cmToPx(safeH, dpi)
+        }
+    }
+}

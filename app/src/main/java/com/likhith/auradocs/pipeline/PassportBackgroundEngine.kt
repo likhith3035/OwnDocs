@@ -303,6 +303,72 @@ object PassportBackgroundEngine {
         return out
     }
 
+    /**
+     * Stamps a clean official **white Name + Date strip** directly below a passport photo
+     * (commonly required by SSC, Railway, APPSC, TSPSC & state exam notifications).
+     * Auto-scales text so long names never clip and keeps total canvas aspect ratio clean.
+     */
+    fun applyNameDateStrip(
+        portrait: Bitmap,
+        name: String,
+        dateText: String,
+    ): Bitmap {
+        val cleanName = name.trim().uppercase()
+        val cleanDate = dateText.trim()
+        if (cleanName.isEmpty() && cleanDate.isEmpty()) return portrait
+
+        val w = portrait.width
+        val h = portrait.height
+        val stripH = (h * 0.165f).roundToInt().coerceAtLeast(48)
+        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(out)
+        canvas.drawColor(Color.WHITE)
+
+        // Draw portrait shifted slightly into upper area so nothing important cuts awkwardly
+        val photoH = (h - stripH).coerceAtLeast(1)
+        val imgPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        canvas.drawBitmap(portrait, null, RectF(0f, 0f, w.toFloat(), photoH.toFloat()), imgPaint)
+
+        // Clean white strip + thin hairline separator
+        val stripPaint = Paint().apply { color = Color.WHITE; style = Paint.Style.FILL }
+        canvas.drawRect(0f, photoH.toFloat(), w.toFloat(), h.toFloat(), stripPaint)
+        val linePaint = Paint().apply {
+            color = Color.parseColor("#1E293B")
+            strokeWidth = (h * 0.003f).coerceAtLeast(1.2f)
+        }
+        canvas.drawLine(0f, photoH.toFloat(), w.toFloat(), photoH.toFloat(), linePaint)
+
+        val maxTextW = w * 0.90f
+        val bothLines = cleanName.isNotEmpty() && cleanDate.isNotEmpty()
+
+        fun drawCenteredFitted(text: String, centerY: Float, baseSize: Float, bold: Boolean) {
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.BLACK
+                textAlign = Paint.Align.CENTER
+                isFakeBoldText = bold
+                textSize = baseSize
+            }
+            var measured = paint.measureText(text)
+            while (measured > maxTextW && paint.textSize > 10f) {
+                paint.textSize -= 1f
+                measured = paint.measureText(text)
+            }
+            val fm = paint.fontMetrics
+            val baseline = centerY - (fm.ascent + fm.descent) / 2f
+            canvas.drawText(text, w / 2f, baseline, paint)
+        }
+
+        if (bothLines) {
+            drawCenteredFitted(cleanName, photoH + stripH * 0.34f, stripH * 0.34f, bold = true)
+            drawCenteredFitted("DOP: $cleanDate", photoH + stripH * 0.74f, stripH * 0.27f, bold = false)
+        } else if (cleanName.isNotEmpty()) {
+            drawCenteredFitted(cleanName, photoH + stripH * 0.50f, stripH * 0.40f, bold = true)
+        } else {
+            drawCenteredFitted("DOP: $cleanDate", photoH + stripH * 0.50f, stripH * 0.34f, bold = true)
+        }
+        return out
+    }
+
     /** Renders a high-resolution **300 DPI printable sheet JPEG** with subtle scissor cut guides. */
     fun renderSheetBitmap(
         portrait: Bitmap,

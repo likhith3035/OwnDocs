@@ -67,9 +67,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -106,6 +108,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.exifinterface.media.ExifInterface
+import com.likhith.auradocs.pipeline.CustomSizeMath
 import com.likhith.auradocs.pipeline.PassportBackgroundEngine
 import com.likhith.auradocs.pipeline.PassportBgPreset
 import com.likhith.auradocs.pipeline.PassportCutout
@@ -113,6 +116,7 @@ import com.likhith.auradocs.pipeline.PassportPaper
 import com.likhith.auradocs.pipeline.PassportPhotoSize
 import com.likhith.auradocs.pipeline.PassportSheetLayout
 import com.likhith.auradocs.pipeline.PassportSheetPlan
+import com.likhith.auradocs.pipeline.SizeUnit
 import com.likhith.auradocs.R
 import com.likhith.auradocs.ui.components.AuraHairlineCard
 import com.likhith.auradocs.ui.components.AuraModePill
@@ -129,6 +133,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlin.math.roundToInt
 
 private enum class PassportControlTab(val label: String, val icon: ImageVector) {
@@ -155,7 +162,7 @@ fun PassportStudioScreen(
     onClose: () -> Unit,
     onExportSheetPdf: (portrait: Bitmap, plan: PassportSheetPlan) -> Unit,
     onExportSheetJpg: (portrait: Bitmap, plan: PassportSheetPlan) -> Unit,
-    onExportSingleKb: (portrait: Bitmap, maxKb: Int, size: PassportPhotoSize) -> Unit,
+    onExportSingleKb: (portrait: Bitmap, maxKb: Int, size: PassportPhotoSize, customW: Int?, customH: Int?) -> Unit,
     onShareWhatsApp: (portrait: Bitmap, plan: PassportSheetPlan) -> Unit,
 ) {
     val context = LocalContext.current
@@ -208,6 +215,17 @@ fun PassportStudioScreen(
     var photoSize by remember { mutableStateOf(PassportPhotoSize.INDIA_35X45) }
     var paper by remember { mutableStateOf(PassportPaper.PHOTO_4X6) }
     var copyCount by remember { mutableIntStateOf(8) }
+
+    // Official Name + Date strip (SSC / Railway / APPSC / TSPSC)
+    var addNameDateStrip by remember { mutableStateOf(false) }
+    var stripName by remember { mutableStateOf("") }
+    var stripDate by remember {
+        mutableStateOf(SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date()))
+    }
+    var customSizeUnit by remember { mutableStateOf(SizeUnit.CM) }
+    var customWText by remember { mutableStateOf("3.5") }
+    var customHText by remember { mutableStateOf("4.5") }
+    var customKbText by remember { mutableStateOf("50") }
 
     var brightness by remember { mutableFloatStateOf(0f) }
     var clarity by remember { mutableFloatStateOf(0.28f) }
@@ -336,7 +354,12 @@ fun PassportStudioScreen(
     fun buildFinalPortrait(): Bitmap? {
         val comp = composited ?: return null
         val bg = bgPreset.colorArgb ?: android.graphics.Color.WHITE
-        return PassportBackgroundEngine.renderFramedPortrait(comp, photoSize, bg, zoom, panX, panY)
+        val framed = PassportBackgroundEngine.renderFramedPortrait(comp, photoSize, bg, zoom, panX, panY)
+        return if (addNameDateStrip && (stripName.isNotBlank() || stripDate.isNotBlank())) {
+            PassportBackgroundEngine.applyNameDateStrip(framed, stripName, stripDate)
+        } else {
+            framed
+        }
     }
 
     if (showTipsDialog) {
@@ -941,7 +964,7 @@ fun PassportStudioScreen(
                 }
             } else {
                 // ── TAB 2: Live Printable Sheet Preview (2, 4, 6, 8 copies) ──
-                val previewPortrait = remember(composited, photoSize, bgPreset, zoom, panX, panY) {
+                val previewPortrait = remember(composited, photoSize, bgPreset, zoom, panX, panY, addNameDateStrip, stripName, stripDate) {
                     buildFinalPortrait()
                 }
                 Box(
@@ -1036,19 +1059,97 @@ fun PassportStudioScreen(
 
                 AuraHairlineCard {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Name & Date Strip", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                                Text("For SSC, Railway & state exam forms", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+                            }
+                            Switch(checked = addNameDateStrip, onCheckedChange = { addNameDateStrip = it })
+                        }
+                        if (addNameDateStrip) {
+                            OutlinedTextField(
+                                value = stripName,
+                                onValueChange = { stripName = it.take(30) },
+                                label = { Text("Full Name (e.g. K. LIKHITH)") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            OutlinedTextField(
+                                value = stripDate,
+                                onValueChange = { stripDate = it.take(14) },
+                                label = { Text("Date of Photo (DD/MM/YYYY)") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+                }
+
+                AuraHairlineCard {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Single Portal Upload (Online Forms)", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                             OutlinedButton(
-                                onClick = { buildFinalPortrait()?.let { hasExported = true; onExportSingleKb(it, 50, photoSize) } },
+                                onClick = { buildFinalPortrait()?.let { hasExported = true; onExportSingleKb(it, 50, photoSize, null, null) } },
                                 shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier.weight(1f),
                             ) { Text("Save ≤ 50 KB", maxLines = 1) }
                             OutlinedButton(
-                                onClick = { buildFinalPortrait()?.let { hasExported = true; onExportSingleKb(it, 200, photoSize) } },
+                                onClick = { buildFinalPortrait()?.let { hasExported = true; onExportSingleKb(it, 200, photoSize, null, null) } },
                                 shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier.weight(1f),
                             ) { Text("Save ≤ 200 KB", maxLines = 1) }
                         }
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            SizeUnit.entries.forEach { u ->
+                                AuraModePill(
+                                    label = u.label,
+                                    selected = customSizeUnit == u,
+                                    onClick = {
+                                        customSizeUnit = u
+                                        if (u == SizeUnit.CM) { customWText = "3.5"; customHText = "4.5" }
+                                        else { customWText = "240"; customHText = "320" }
+                                    },
+                                )
+                            }
+                            OutlinedTextField(
+                                value = customWText,
+                                onValueChange = { s -> customWText = s.filter { it.isDigit() || it == '.' }.take(5) },
+                                label = { Text("W") },
+                                singleLine = true,
+                                modifier = Modifier.weight(1f),
+                            )
+                            OutlinedTextField(
+                                value = customHText,
+                                onValueChange = { s -> customHText = s.filter { it.isDigit() || it == '.' }.take(5) },
+                                label = { Text("H") },
+                                singleLine = true,
+                                modifier = Modifier.weight(1f),
+                            )
+                            OutlinedTextField(
+                                value = customKbText,
+                                onValueChange = { s -> customKbText = s.filter(Char::isDigit).take(4) },
+                                label = { Text("KB") },
+                                singleLine = true,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        val (cw, ch) = CustomSizeMath.resolvePx(
+                            customWText.toFloatOrNull() ?: 240f,
+                            customHText.toFloatOrNull() ?: 320f,
+                            customSizeUnit,
+                            dpi = 300,
+                        )
+                        val ckb = customKbText.toIntOrNull()?.coerceIn(10, 5000) ?: 50
+                        Button(
+                            onClick = { buildFinalPortrait()?.let { hasExported = true; onExportSingleKb(it, ckb, photoSize, cw, ch) } },
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text("Save Custom ${cw}×${ch} px ≤ $ckb KB", maxLines = 1, fontWeight = FontWeight.Bold) }
                     }
                 }
             }

@@ -323,16 +323,18 @@ class AuraDocsViewModel(application: Application) : AndroidViewModel(application
         targetMaxKb: Int?,
         grayscale: Boolean,
         bundleZip: Boolean,
+        exactWidthPx: Int? = null,
+        exactHeightPx: Int? = null,
     ) {
         viewModelScope.launch {
             _state.update { it.copy(busy = true, statusMessage = "Compressing ${uris.size} image(s)...") }
             runCatching {
                 val sum = if (bundleZip || uris.size > 1) {
                     val outZip = repository.createExportFile("OwnDocs_Compressed_${System.currentTimeMillis()}.zip")
-                    CompressionEngine.batchCompressImagesToZip(getApplication(), uris, format, quality, maxDim, targetMaxKb, grayscale, outZip)
+                    CompressionEngine.batchCompressImagesToZip(getApplication(), uris, format, quality, maxDim, targetMaxKb, grayscale, outZip, exactWidthPx, exactHeightPx)
                 } else {
                     val outFile = repository.createExportFile("OwnDocs_Compressed_${System.currentTimeMillis()}.${format.extension}")
-                    CompressionEngine.compressImageUri(getApplication(), uris.first(), format, quality, maxDim, targetMaxKb, grayscale, outFile)
+                    CompressionEngine.compressImageUri(getApplication(), uris.first(), format, quality, maxDim, targetMaxKb, grayscale, outFile, exactWidthPx, exactHeightPx)
                 }
                 repository.saveToPublicStorage(sum.outFile, sum.mimeType)
                 refreshStorageStats()
@@ -1837,17 +1839,25 @@ class AuraDocsViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun exportPassportSingleExactKb(portrait: Bitmap, maxKb: Int, size: PassportPhotoSize) {
+    fun exportPassportSingleExactKb(
+        portrait: Bitmap,
+        maxKb: Int,
+        size: PassportPhotoSize,
+        customWidthPx: Int? = null,
+        customHeightPx: Int? = null,
+    ) {
+        val targetW = customWidthPx ?: size.exportWidthPx
+        val targetH = customHeightPx ?: size.exportHeightPx
         viewModelScope.launch {
-            _state.update { it.copy(busy = true, statusMessage = "Compressing portrait ≤ $maxKb KB...") }
+            _state.update { it.copy(busy = true, statusMessage = "Compressing portrait (${targetW}×${targetH} px ≤ $maxKb KB)...") }
             runCatching {
-                val outFile = repository.createExportFile("OwnDocs_Photo_${maxKb}KB_${System.currentTimeMillis()}.jpg")
+                val outFile = repository.createExportFile("OwnDocs_Photo_${targetW}x${targetH}_${maxKb}KB_${System.currentTimeMillis()}.jpg")
                 val compressed = withContext(Dispatchers.Default) {
                     ExactKbCompressor.compressToTargetKb(
                         source = portrait,
                         targetMaxKb = maxKb,
-                        exactWidthPx = size.exportWidthPx,
-                        exactHeightPx = size.exportHeightPx,
+                        exactWidthPx = targetW,
+                        exactHeightPx = targetH,
                     )
                 }
                 withContext(Dispatchers.IO) { outFile.writeBytes(compressed.bytes) }
