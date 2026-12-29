@@ -2,9 +2,11 @@ package com.likhith.auradocs.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,13 +31,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.Badge
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Collections
 import androidx.compose.material.icons.rounded.Compress
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.DocumentScanner
+import androidx.compose.material.icons.rounded.FolderZip
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Merge
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Search
@@ -59,6 +65,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -78,6 +85,7 @@ import com.likhith.auradocs.ui.components.AuraQuickActionChip
 import com.likhith.auradocs.ui.components.AuraStatBadge
 import com.likhith.auradocs.ui.components.FileGlyphKind
 import com.likhith.auradocs.ui.components.MiniFileGlyph
+import com.likhith.auradocs.ui.components.OFFLINE_DOT_GREEN
 import com.likhith.auradocs.ui.components.PAGE_GUTTER
 import com.likhith.auradocs.ui.components.PrivacyOfflinePill
 import com.likhith.auradocs.ui.components.WHATSAPP_GREEN
@@ -87,6 +95,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun VaultScreen(
     state: AuraDocsUiState,
@@ -106,10 +115,35 @@ fun VaultScreen(
     onDeleteWordDocument: (WordDocument) -> Unit,
     onOpenDocument: (AuraDocument) -> Unit,
     onDeleteDocument: (AuraDocument) -> Unit,
+    onBatchMerge: (Set<String>) -> Unit = {},
+    onBatchZip: (Set<String>) -> Unit = {},
+    onBatchDelete: (Set<String>) -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
     val docs = state.filteredDocuments
     var pendingDelete by remember { mutableStateOf<AuraDocument?>(null) }
+    var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var pendingBatchDelete by remember { mutableStateOf(false) }
+
+    if (pendingBatchDelete && selectedIds.isNotEmpty()) {
+        AlertDialog(
+            onDismissRequest = { pendingBatchDelete = false },
+            title = { Text("Delete ${selectedIds.size} Document(s)?", fontWeight = FontWeight.Bold) },
+            text = { Text("The selected scans will be permanently removed from your vault.") },
+            confirmButton = {
+                Button(
+                    shape = RoundedCornerShape(50),
+                    onClick = {
+                        val toDel = selectedIds
+                        selectedIds = emptySet()
+                        pendingBatchDelete = false
+                        onBatchDelete(toDel)
+                    },
+                ) { Text("Delete All") }
+            },
+            dismissButton = { TextButton(onClick = { pendingBatchDelete = false }) { Text("Cancel") } },
+        )
+    }
 
     pendingDelete?.let { docToDelete ->
         AlertDialog(
@@ -139,9 +173,10 @@ fun VaultScreen(
     val totalPages = remember(state.documents) { state.documents.sumOf { it.pages.size } }
     val lockedCount = remember(state.documents) { state.documents.count { it.locked } }
 
+    Box(modifier = Modifier.fillMaxSize()) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 18.dp, bottom = 104.dp),
+        contentPadding = PaddingValues(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 18.dp, bottom = if (selectedIds.isNotEmpty()) 140.dp else 104.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
@@ -410,9 +445,21 @@ fun VaultScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     pair.forEach { doc ->
+                        val isSelected = doc.id in selectedIds
                         DocumentVaultGridCard(
                             doc = doc,
-                            onClick = { onOpenDocument(doc) },
+                            selected = isSelected,
+                            selectionMode = selectedIds.isNotEmpty(),
+                            onClick = {
+                                if (selectedIds.isNotEmpty()) {
+                                    selectedIds = if (isSelected) selectedIds - doc.id else selectedIds + doc.id
+                                } else {
+                                    onOpenDocument(doc)
+                                }
+                            },
+                            onLongClick = {
+                                selectedIds = if (isSelected) selectedIds - doc.id else selectedIds + doc.id
+                            },
                             onDelete = { pendingDelete = doc },
                             modifier = Modifier.weight(1f),
                         )
@@ -424,13 +471,88 @@ fun VaultScreen(
             }
         } else {
             items(docs, key = { it.id }) { doc ->
+                val isSelected = doc.id in selectedIds
                 DocumentVaultRow(
                     doc = doc,
-                    onClick = { onOpenDocument(doc) },
+                    selected = isSelected,
+                    onClick = {
+                        if (selectedIds.isNotEmpty()) {
+                            selectedIds = if (isSelected) selectedIds - doc.id else selectedIds + doc.id
+                        } else {
+                            onOpenDocument(doc)
+                        }
+                    },
+                    onLongClick = {
+                        selectedIds = if (isSelected) selectedIds - doc.id else selectedIds + doc.id
+                    },
                     onDelete = { pendingDelete = doc },
                 )
             }
         }
+    }
+
+    if (selectedIds.isNotEmpty()) {
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = scheme.surfaceContainerHigh,
+            border = BorderStroke(1.dp, OFFLINE_DOT_GREEN.copy(alpha = 0.65f)),
+            shadowElevation = 8.dp,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(horizontal = PAGE_GUTTER, vertical = 92.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                IconButton(onClick = { selectedIds = emptySet() }, modifier = Modifier.size(32.dp)) {
+                    Icon(Icons.Rounded.Close, contentDescription = "Cancel", modifier = Modifier.size(18.dp))
+                }
+                Text(
+                    "${selectedIds.size}",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = OFFLINE_DOT_GREEN,
+                )
+                Spacer(Modifier.weight(1f))
+                OutlinedButton(
+                    onClick = {
+                        val ids = selectedIds
+                        selectedIds = emptySet()
+                        onBatchMerge(ids)
+                    },
+                    enabled = selectedIds.size >= 2,
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                ) {
+                    Icon(Icons.Rounded.Merge, contentDescription = null, modifier = Modifier.size(15.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Merge", maxLines = 1, style = MaterialTheme.typography.labelSmall)
+                }
+                OutlinedButton(
+                    onClick = {
+                        val ids = selectedIds
+                        selectedIds = emptySet()
+                        onBatchZip(ids)
+                    },
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                ) {
+                    Icon(Icons.Rounded.FolderZip, contentDescription = null, modifier = Modifier.size(15.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("ZIP", maxLines = 1, style = MaterialTheme.typography.labelSmall)
+                }
+                IconButton(
+                    onClick = { pendingBatchDelete = true },
+                    modifier = Modifier.size(34.dp),
+                ) {
+                    Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete selected", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
+                }
+            }
+        }
+    }
     }
 }
 
@@ -555,10 +677,14 @@ private fun EmptyStepTile(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun DocumentVaultGridCard(
     doc: AuraDocument,
+    selected: Boolean = false,
+    selectionMode: Boolean = false,
     onClick: () -> Unit,
+    onLongClick: () -> Unit = {},
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -573,7 +699,19 @@ private fun DocumentVaultGridCard(
         else -> Icons.Rounded.Description
     }
 
-    AuraHairlineCard(modifier = modifier, onClick = onClick) {
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
+        shape = RoundedCornerShape(20.dp),
+        color = scheme.surfaceContainerLow,
+        border = BorderStroke(
+            if (selected) 2.dp else 0.85.dp,
+            if (selected) OFFLINE_DOT_GREEN else scheme.outline.copy(alpha = 0.34f),
+        ),
+    ) {
+        Box {
         Column(
             modifier = Modifier.padding(10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -720,13 +858,33 @@ private fun DocumentVaultGridCard(
                 }
             }
         }
+        if (selectionMode) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(10.dp)
+                    .size(24.dp)
+                    .clip(CircleShape)
+                    .background(if (selected) OFFLINE_DOT_GREEN else Color.Black.copy(alpha = 0.48f))
+                    .border(1.2.dp, Color.White, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (selected) {
+                    Icon(Icons.Rounded.Check, contentDescription = null, tint = Color(0xFF052E16), modifier = Modifier.size(14.dp))
+                }
+            }
+        }
+        }
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun DocumentVaultRow(
     doc: AuraDocument,
+    selected: Boolean = false,
     onClick: () -> Unit,
+    onLongClick: () -> Unit = {},
     onDelete: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -740,7 +898,18 @@ private fun DocumentVaultRow(
         else -> Icons.Rounded.Description
     }
 
-    AuraHairlineCard(onClick = onClick) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
+        shape = RoundedCornerShape(20.dp),
+        color = scheme.surfaceContainerLow,
+        border = BorderStroke(
+            if (selected) 2.dp else 0.85.dp,
+            if (selected) OFFLINE_DOT_GREEN else scheme.outline.copy(alpha = 0.34f),
+        ),
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,

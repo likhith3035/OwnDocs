@@ -36,6 +36,8 @@ import com.likhith.auradocs.pipeline.PassportBackgroundEngine
 import com.likhith.auradocs.pipeline.PassportPhotoSize
 import com.likhith.auradocs.pipeline.PassportSheetPlan
 import com.likhith.auradocs.pipeline.PdfCompressionLevel
+import com.likhith.auradocs.pipeline.PdfUtilitiesEngine
+import com.likhith.auradocs.ui.screens.PdfPickerPurpose
 import com.likhith.auradocs.pipeline.PdfEngine
 import com.likhith.auradocs.pipeline.PortalPreset
 import com.likhith.auradocs.pipeline.SignatureExtractor
@@ -74,6 +76,10 @@ data class AuraDocsUiState(
     val cameraStudioOpen: Boolean = false,
     val passportStudioOpen: Boolean = false,
     val passportSourcePath: String? = null,
+    val pdfPickerUri: Uri? = null,
+    val pdfPickerPurpose: PdfPickerPurpose = PdfPickerPurpose.TO_IMAGES,
+    val directSignPdfUri: Uri? = null,
+    val directSignPageIndex: Int = 0,
     val lastCompressionSummary: CompressionSummary? = null,
     val activePageIndex: Int = 0,
     val croppingPageId: String? = null,
@@ -1488,6 +1494,279 @@ class AuraDocsViewModel(application: Application) : AndroidViewModel(application
 
     fun closePassportStudio() {
         _state.update { it.copy(passportStudioOpen = false, passportSourcePath = null) }
+    }
+
+    fun openPdfPicker(uri: Uri, purpose: PdfPickerPurpose) {
+        _state.update { it.copy(pdfPickerUri = uri, pdfPickerPurpose = purpose) }
+    }
+
+    fun closePdfPicker() {
+        _state.update { it.copy(pdfPickerUri = null) }
+    }
+
+    fun openDirectSign(uri: Uri, pageIndex0Based: Int) {
+        _state.update { it.copy(pdfPickerUri = null, directSignPdfUri = uri, directSignPageIndex = pageIndex0Based) }
+    }
+
+    fun closeDirectSign() {
+        _state.update { it.copy(directSignPdfUri = null) }
+    }
+
+    fun confirmPickerToImages(
+        selected1Based: List<Int>,
+        format: OutputImageFormat,
+        dpiScale: Float,
+        stitchLong: Boolean,
+        zipAll: Boolean,
+    ) {
+        val uri = _state.value.pdfPickerUri ?: return
+        val rangeSpec = PdfUtilitiesEngine.formatSelectionRange(selected1Based)
+        closePdfPicker()
+        if (!zipAll) {
+            convertPdfToImagesPro(uri, format, dpiScale, rangeSpec, stitchLong)
+            return
+        }
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true, statusMessage = "Rendering ${selected1Based.size} page(s) to ZIP...") }
+            runCatching {
+                val tmpDir = File(getApplication<Application>().cacheDir, "picker_img_${System.currentTimeMillis()}").apply { mkdirs() }
+                val files = ConversionEngine.pdfToImagesFormatted(
+                    context = getApplication(),
+                    sourceUri = uri,
+                    format = format,
+                    dpiScale = dpiScale,
+                    pageRangeSpec = rangeSpec,
+                    stitchLongImage = false,
+                    outDir = tmpDir,
+                )
+                val outZip = repository.createExportFile("OwnDocs_PDF_Pages_${System.currentTimeMillis()}.zip")
+                withContext(Dispatchers.IO) {
+                    java.util.zip.ZipOutputStream(FileOutputStream(outZip)).use { zos ->
+                        files.forEach { f ->
+                            zos.putNextEntry(java.util.zip.ZipEntry(f.name))
+                            f.inputStream().use { it.copyTo(zos) }
+                            zos.closeEntry()
+                        }
+                    }
+                    tmpDir.deleteRecursively()
+                }
+                repository.saveToPublicStorage(outZip, "application/zip")
+                val size = outZip.length()
+                _state.update {
+                    it.copy(
+                        busy = false,
+                        statusMessage = "Saved ${files.size} page(s) ZIP (${VaultRepository.formatBytes(size)}) to Downloads/OwnDocs.",
+                        lastExport = ExportResult(outZip.name, outZip.absolutePath, "application/zip", size),
+                    )
+                }
+            }.onFailure { err ->
+                _state.update { it.copy(busy = false, statusMessage = "Export error: ${err.message}") }
+            }
+        }
+    }
+
+    fun confirmPickerExtractPdf(selected1Based: List<Int>) {
+        val uri = _state.value.pdfPickerUri ?: return
+        closePdfPicker()
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true, statusMessage = "Extracting ${selected1Based.size} page(s)...") }
+            runCatching {
+                val outFile = repository.createExportFile("OwnDocs_Extracted_${selected1Based.size}p_${System.currentTimeMillis()}.pdf")
+                PdfUtilitiesEngine.extractSelectedPages(getApplication(), uri, selected1Based, outFile)
+                repository.saveToPublicStorage(outFile, "application/pdf")
+                val size = outFile.length()
+                _state.update {
+                    it.copy(
+                        busy = false,
+                        statusMessage = "Saved ${selected1Based.size}-page PDF (${VaultRepository.formatBytes(size)}) to Downloads/OwnDocs.",
+                        lastExport = ExportResult(outFile.name, outFile.absolutePath, "application/pdf", size),
+                    )
+                }
+            }.onFailure { err ->
+                _state.update { it.copy(busy = false, statusMessage = "Extract error: ${err.message}") }
+            }
+        }
+    }
+
+    fun confirmPickerToWord(selected1Based: List<Int>, useOcr: Boolean) {
+        val uri = _state.value.pdfPickerUri ?: return
+        closePdfPicker()
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true, statusMessage = "Converting ${selected1Based.size} page(s) → Word...") }
+            runCatching {
+                val tmpPdf = File(getApplication<Application>().cacheDir, "p2w_sel_${System.currentTimeMillis()}.pdf")
+                PdfUtilitiesEngine.extractSelectedPages(getApplication(), uri, selected1Based, tmpPdf)
+                val wordDoc = ConversionEngine.pdfToWordDocument(
+                    context = getApplication(),
+                    sourceUri = Uri.fromFile(tmpPdf),
+                    titleFallback = "PDF_${selected1Based.size}p_Word",
+                    useOcrIfScanned = useOcr,
+                )
+                tmpPdf.delete()
+                val next = listOf(wordDoc) + _state.value.wordDocuments
+                wordRepository.saveWordDocuments(next)
+                _state.update {
+                    it.copy(
+                        busy = false,
+                        wordDocuments = next,
+                        activeWordDocId = wordDoc.id,
+                        convertHubOpen = false,
+                        statusMessage = "Converted ${selected1Based.size} page(s) to Word Studio!",
+                    )
+                }
+            }.onFailure { err ->
+                _state.update { it.copy(busy = false, statusMessage = "PDF→Word error: ${err.message}") }
+            }
+        }
+    }
+
+    fun applyDirectPdfSign(
+        signatureFile: File,
+        cxFrac: Float,
+        cyFrac: Float,
+        widthFrac: Float,
+        dateText: String?,
+    ) {
+        val uri = _state.value.directSignPdfUri ?: return
+        val pageIdx = _state.value.directSignPageIndex
+        closeDirectSign()
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true, statusMessage = "Signing PDF page ${pageIdx + 1}...") }
+            runCatching {
+                val outFile = repository.createExportFile("OwnDocs_Signed_${System.currentTimeMillis()}.pdf")
+                PdfUtilitiesEngine.signPdfPage(getApplication(), uri, pageIdx, signatureFile, cxFrac, cyFrac, widthFrac, dateText, outFile)
+                repository.saveToPublicStorage(outFile, "application/pdf")
+                val size = outFile.length()
+                _state.update {
+                    it.copy(
+                        busy = false,
+                        statusMessage = "Signed PDF saved (${VaultRepository.formatBytes(size)}) to Downloads/OwnDocs.",
+                        lastExport = ExportResult(outFile.name, outFile.absolutePath, "application/pdf", size),
+                    )
+                }
+            }.onFailure { err ->
+                _state.update { it.copy(busy = false, statusMessage = "Sign PDF error: ${err.message}") }
+            }
+        }
+    }
+
+    fun exportNUpPdf(uri: Uri, pagesPerSheet: Int) {
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true, statusMessage = "Building $pagesPerSheet-in-1 A4 PDF...") }
+            runCatching {
+                val outFile = repository.createExportFile("OwnDocs_${pagesPerSheet}in1_${System.currentTimeMillis()}.pdf")
+                PdfUtilitiesEngine.exportNUpPdf(getApplication(), uri, pagesPerSheet, outFile)
+                repository.saveToPublicStorage(outFile, "application/pdf")
+                val size = outFile.length()
+                _state.update {
+                    it.copy(
+                        busy = false,
+                        statusMessage = "Saved $pagesPerSheet-in-1 PDF (${VaultRepository.formatBytes(size)}) to Downloads/OwnDocs.",
+                        lastExport = ExportResult(outFile.name, outFile.absolutePath, "application/pdf", size),
+                    )
+                }
+            }.onFailure { err ->
+                _state.update { it.copy(busy = false, statusMessage = "N-Up error: ${err.message}") }
+            }
+        }
+    }
+
+    fun convertDarkSlidesToWhite(uri: Uri) {
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true, statusMessage = "Converting dark slides to white paper...") }
+            runCatching {
+                val outFile = repository.createExportFile("OwnDocs_WhiteSlides_${System.currentTimeMillis()}.pdf")
+                val (_, inverted) = PdfUtilitiesEngine.convertDarkSlidesToWhitePdf(getApplication(), uri, outFile)
+                repository.saveToPublicStorage(outFile, "application/pdf")
+                val size = outFile.length()
+                _state.update {
+                    it.copy(
+                        busy = false,
+                        statusMessage = "Inverted $inverted dark page(s) · Saved to Downloads/OwnDocs.",
+                        lastExport = ExportResult(outFile.name, outFile.absolutePath, "application/pdf", size),
+                    )
+                }
+            }.onFailure { err ->
+                _state.update { it.copy(busy = false, statusMessage = "Slide convert error: ${err.message}") }
+            }
+        }
+    }
+
+    fun stampPdfFooter(uri: Uri, footerLabel: String, includePageNumbers: Boolean) {
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true, statusMessage = "Stamping page numbers & footer...") }
+            runCatching {
+                val outFile = repository.createExportFile("OwnDocs_Numbered_${System.currentTimeMillis()}.pdf")
+                PdfUtilitiesEngine.stampPageNumbersAndFooter(getApplication(), uri, footerLabel, includePageNumbers, outFile)
+                repository.saveToPublicStorage(outFile, "application/pdf")
+                val size = outFile.length()
+                _state.update {
+                    it.copy(
+                        busy = false,
+                        statusMessage = "Stamped PDF saved (${VaultRepository.formatBytes(size)}) to Downloads/OwnDocs.",
+                        lastExport = ExportResult(outFile.name, outFile.absolutePath, "application/pdf", size),
+                    )
+                }
+            }.onFailure { err ->
+                _state.update { it.copy(busy = false, statusMessage = "Stamp error: ${err.message}") }
+            }
+        }
+    }
+
+    fun mergeVaultDocuments(ids: Set<String>) {
+        val docs = _state.value.documents.filter { it.id in ids }
+        if (docs.size < 2) return
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true, statusMessage = "Merging ${docs.size} document(s)...") }
+            runCatching {
+                val outFile = repository.createExportFile("OwnDocs_Merged_${docs.size}docs_${System.currentTimeMillis()}.pdf")
+                PdfUtilitiesEngine.mergeVaultDocumentsToPdf(docs, outFile)
+                repository.saveToPublicStorage(outFile, "application/pdf")
+                val size = outFile.length()
+                _state.update {
+                    it.copy(
+                        busy = false,
+                        statusMessage = "Merged ${docs.size} doc(s) (${VaultRepository.formatBytes(size)}) to Downloads/OwnDocs.",
+                        lastExport = ExportResult(outFile.name, outFile.absolutePath, "application/pdf", size),
+                    )
+                }
+            }.onFailure { err ->
+                _state.update { it.copy(busy = false, statusMessage = "Merge error: ${err.message}") }
+            }
+        }
+    }
+
+    fun exportVaultDocumentsZip(ids: Set<String>) {
+        val docs = _state.value.documents.filter { it.id in ids }
+        if (docs.isEmpty()) return
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true, statusMessage = "Zipping ${docs.size} document(s)...") }
+            runCatching {
+                val outZip = repository.createExportFile("OwnDocs_Vault_${docs.size}docs_${System.currentTimeMillis()}.zip")
+                PdfUtilitiesEngine.exportVaultDocumentsZip(docs, getApplication<Application>().cacheDir, outZip)
+                repository.saveToPublicStorage(outZip, "application/zip")
+                val size = outZip.length()
+                _state.update {
+                    it.copy(
+                        busy = false,
+                        statusMessage = "Zipped ${docs.size} doc(s) (${VaultRepository.formatBytes(size)}) to Downloads/OwnDocs.",
+                        lastExport = ExportResult(outZip.name, outZip.absolutePath, "application/zip", size),
+                    )
+                }
+            }.onFailure { err ->
+                _state.update { it.copy(busy = false, statusMessage = "ZIP error: ${err.message}") }
+            }
+        }
+    }
+
+    fun deleteVaultDocuments(ids: Set<String>) {
+        if (ids.isEmpty()) return
+        viewModelScope.launch {
+            val remaining = _state.value.documents.filterNot { it.id in ids }
+            repository.saveDocuments(remaining)
+            _state.update { it.copy(documents = remaining, statusMessage = "Deleted ${ids.size} document(s).") }
+            refreshStorageStats()
+        }
     }
 
     fun exportPassportSheetPdf(portrait: Bitmap, plan: PassportSheetPlan) {

@@ -95,7 +95,10 @@ import com.likhith.auradocs.pipeline.ExtractedFieldType
 import com.likhith.auradocs.pipeline.SmartFieldExtractor
 import com.likhith.auradocs.ui.screens.AnnotateScreen
 import com.likhith.auradocs.ui.screens.CameraXStudioScreen
+import com.likhith.auradocs.ui.screens.DirectPdfSignerScreen
 import com.likhith.auradocs.ui.screens.PassportStudioScreen
+import com.likhith.auradocs.ui.screens.PdfPagePickerScreen
+import com.likhith.auradocs.ui.screens.PdfPickerPurpose
 import com.likhith.auradocs.ui.screens.CompressionLabScreen
 import com.likhith.auradocs.ui.screens.ConvertHubScreen
 import com.likhith.auradocs.ui.screens.CropLoupeScreen
@@ -343,6 +346,8 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
         activeDoc != null || activeWordDoc != null || state.compressionLabOpen || state.convertHubOpen ||
             state.cameraStudioOpen ||
         state.passportStudioOpen ||
+        state.pdfPickerUri != null ||
+        state.directSignPdfUri != null ||
             croppingPage != null || signingPage != null ||
             redactingPage != null || watermarkingPage != null || textStampingPage != null || annotatingPage != null || state.reorderSheetOpen
 
@@ -373,6 +378,8 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
             state.convertHubOpen -> vm.openConvertHub(false)
             state.cameraStudioOpen -> vm.openCameraStudio(false)
         state.passportStudioOpen -> vm.closePassportStudio()
+        state.pdfPickerUri != null -> vm.closePdfPicker()
+        state.directSignPdfUri != null -> vm.closeDirectSign()
             activeDoc != null -> vm.closeDocument()
             state.selectedTab != 0 -> vm.selectTab(0)
             else -> showExitDialog = true
@@ -806,6 +813,8 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
                 state.convertHubOpen -> "convert-hub"
                 state.cameraStudioOpen -> "camera-studio"
             state.passportStudioOpen -> "passport-studio"
+            state.pdfPickerUri != null -> "pdf-picker"
+            state.directSignPdfUri != null -> "direct-sign"
                 croppingPage != null -> "crop-${croppingPage.id}"
                 signingPage != null -> "sign-${signingPage.id}"
                 redactingPage != null -> "redact-${redactingPage.id}"
@@ -863,6 +872,32 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
                             onDocxToPdf = { uri -> vm.importDocxToStudio(uri, alsoExportPdf = true) },
                             onImagesToWord = vm::convertImagesToWord,
                             onTextFileToWord = vm::importTextFileToWord,
+                            onOpenPdfPicker = vm::openPdfPicker,
+                        )
+                    }
+                    state.pdfPickerUri != null -> {
+                        val pickerUri = state.pdfPickerUri!!
+                        PdfPagePickerScreen(
+                            pdfUri = pickerUri,
+                            purpose = state.pdfPickerPurpose,
+                            onClose = vm::closePdfPicker,
+                            onConfirmToImages = vm::confirmPickerToImages,
+                            onConfirmExtractPdf = vm::confirmPickerExtractPdf,
+                            onConfirmToWord = vm::confirmPickerToWord,
+                            onConfirmSignPage = { pageIdx0 -> vm.openDirectSign(pickerUri, pageIdx0) },
+                        )
+                    }
+                    state.directSignPdfUri != null -> {
+                        DirectPdfSignerScreen(
+                            pdfUri = state.directSignPdfUri!!,
+                            pageIndex0Based = state.directSignPageIndex,
+                            savedSignatures = state.savedSignatures,
+                            onClose = vm::closeDirectSign,
+                            onCreateSignature = {
+                                vm.closeDirectSign()
+                                vm.selectTab(3)
+                            },
+                            onApplySign = vm::applyDirectPdfSign,
                         )
                     }
                     state.passportStudioOpen -> {
@@ -1019,6 +1054,10 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
                             onOpenConvertHub = { vm.openConvertHub(true) },
                             onOpenCameraStudio = { vm.openCameraStudio(true, DocMode.ID_CARD) },
                             onOpenPassportStudio = { vm.openPassportStudio(null) },
+                            onOpenPdfPicker = vm::openPdfPicker,
+                            onExportNUpPdf = vm::exportNUpPdf,
+                            onConvertDarkSlidesToWhite = vm::convertDarkSlidesToWhite,
+                            onStampPdfFooter = vm::stampPdfFooter,
                         )
                     }
                     state.selectedTab == 4 -> {
@@ -1085,6 +1124,9 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
                                 }
                             },
                             onDeleteDocument = vm::deleteDocument,
+                            onBatchMerge = vm::mergeVaultDocuments,
+                            onBatchZip = vm::exportVaultDocumentsZip,
+                            onBatchDelete = vm::deleteVaultDocuments,
                         )
                     }
                     else -> {

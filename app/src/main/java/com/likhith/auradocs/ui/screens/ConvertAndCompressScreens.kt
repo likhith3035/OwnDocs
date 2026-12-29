@@ -310,6 +310,7 @@ fun ConvertHubScreen(
     onDocxToPdf: (Uri) -> Unit,
     onImagesToWord: (List<Uri>) -> Unit,
     onTextFileToWord: (Uri, String) -> Unit,
+    onOpenPdfPicker: ((Uri, PdfPickerPurpose) -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     var pdfImgFormat by remember { mutableStateOf(OutputImageFormat.JPEG) }
@@ -319,10 +320,16 @@ fun ConvertHubScreen(
     var ocrFallback by remember { mutableStateOf(true) }
 
     val pdfToWordPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) onPdfToWord(uri, ocrFallback)
+        if (uri != null) {
+            if (onOpenPdfPicker != null) onOpenPdfPicker(uri, PdfPickerPurpose.TO_WORD)
+            else onPdfToWord(uri, ocrFallback)
+        }
     }
     val pdfToImgPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) onPdfToImages(uri, pdfImgFormat, dpiScale, rangeSpec, stitchLong)
+        if (uri != null) {
+            if (onOpenPdfPicker != null) onOpenPdfPicker(uri, PdfPickerPurpose.TO_IMAGES)
+            else onPdfToImages(uri, pdfImgFormat, dpiScale, rangeSpec, stitchLong)
+        }
     }
     var pendingTextExt by remember { mutableStateOf("txt") }
     val pdfToTextPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->

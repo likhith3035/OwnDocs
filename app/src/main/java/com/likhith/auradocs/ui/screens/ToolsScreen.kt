@@ -44,9 +44,11 @@ import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Draw
 import androidx.compose.material.icons.rounded.EnhancedEncryption
 import androidx.compose.material.icons.rounded.Fingerprint
+import androidx.compose.material.icons.rounded.FormatListNumbered
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.InvertColors
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Lock
@@ -59,6 +61,7 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material.icons.rounded.ViewQuilt
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -145,6 +148,10 @@ fun ToolsScreen(
     onOpenConvertHub: () -> Unit,
     onOpenCameraStudio: () -> Unit,
     onOpenPassportStudio: () -> Unit,
+    onOpenPdfPicker: (Uri, PdfPickerPurpose) -> Unit,
+    onExportNUpPdf: (Uri, Int) -> Unit,
+    onConvertDarkSlidesToWhite: (Uri) -> Unit,
+    onStampPdfFooter: (Uri, String, Boolean) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     var splitUri by remember { mutableStateOf<Uri?>(null) }
@@ -167,7 +174,7 @@ fun ToolsScreen(
 
     val splitPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
-    ) { uri -> if (uri != null) splitUri = uri }
+    ) { uri -> if (uri != null) onOpenPdfPicker(uri, PdfPickerPurpose.EXTRACT_PDF) }
 
     val compressPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
@@ -183,7 +190,80 @@ fun ToolsScreen(
 
     val pdfToImgPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
-    ) { uri -> if (uri != null) onPdfToImages(uri) }
+    ) { uri -> if (uri != null) onOpenPdfPicker(uri, PdfPickerPurpose.TO_IMAGES) }
+
+    val signPdfPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri -> if (uri != null) onOpenPdfPicker(uri, PdfPickerPurpose.SIGN_PAGE) }
+
+    var pendingNUpCount by remember { mutableIntStateOf(4) }
+    var showNUpDialog by remember { mutableStateOf(false) }
+    val nUpPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri -> if (uri != null) onExportNUpPdf(uri, pendingNUpCount) }
+
+    val whiteSlidesPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri -> if (uri != null) onConvertDarkSlidesToWhite(uri) }
+
+    var showFooterDialog by remember { mutableStateOf(false) }
+    var footerText by remember { mutableStateOf("") }
+    var footerPageNums by remember { mutableStateOf(true) }
+    val footerPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri -> if (uri != null) onStampPdfFooter(uri, footerText, footerPageNums) }
+
+    if (showNUpDialog) {
+        AlertDialog(
+            onDismissRequest = { showNUpDialog = false },
+            title = { Text("N-Up Lecture Print Saver") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Pack multiple slides or pages onto each A4 sheet to save paper & printing cost.", style = MaterialTheme.typography.bodySmall)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        listOf(2, 4, 6).forEach { n ->
+                            AuraModePill("$n-in-1", selected = pendingNUpCount == n, onClick = { pendingNUpCount = n }, modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showNUpDialog = false
+                    nUpPicker.launch(arrayOf("application/pdf"))
+                }) { Text("Pick PDF") }
+            },
+            dismissButton = { TextButton(onClick = { showNUpDialog = false }) { Text("Cancel") } },
+        )
+    }
+
+    if (showFooterDialog) {
+        AlertDialog(
+            onDismissRequest = { showFooterDialog = false },
+            title = { Text("Page Numbers & Footer") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = footerText,
+                        onValueChange = { footerText = it },
+                        label = { Text("Footer (e.g. Name · Roll No.)") },
+                        singleLine = true,
+                    )
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text("Add 'Page X of N'", style = MaterialTheme.typography.bodySmall)
+                        Switch(checked = footerPageNums, onCheckedChange = { footerPageNums = it })
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showFooterDialog = false
+                    footerPicker.launch(arrayOf("application/pdf"))
+                }) { Text("Pick PDF") }
+            },
+            dismissButton = { TextButton(onClick = { showFooterDialog = false }) { Text("Cancel") } },
+        )
+    }
 
     val sigPhotoPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia(),
@@ -323,12 +403,16 @@ fun ToolsScreen(
     )
 
     val pdfTools = listOf(
-        StudioTileItem(Icons.Rounded.Compress, "Compress PDF", "Shrink large PDFs to exact KB", "NEW", { compressPicker.launch(arrayOf("application/pdf")) }),
+        StudioTileItem(Icons.Rounded.Image, "PDF to Images", "Visually pick 1, 2, any or all pages", "PICKER", { pdfToImgPicker.launch(arrayOf("application/pdf")) }),
+        StudioTileItem(Icons.AutoMirrored.Rounded.CallSplit, "Split / Extract", "Tap exact pages to save as new PDF", "VISUAL", { splitPicker.launch(arrayOf("application/pdf")) }),
+        StudioTileItem(Icons.Rounded.Draw, "Sign Any PDF", "Drop signature + date on any page", "VECTOR", { signPdfPicker.launch(arrayOf("application/pdf")) }),
+        StudioTileItem(Icons.Rounded.ViewQuilt, "N-Up Print (2/4/6)", "Pack slides on A4 to cut print cost", "NEW", { showNUpDialog = true }),
+        StudioTileItem(Icons.Rounded.InvertColors, "White-Paper Slides", "Invert dark PPT PDFs to save ink", "STUDENT", { whiteSlidesPicker.launch(arrayOf("application/pdf")) }),
+        StudioTileItem(Icons.Rounded.FormatListNumbered, "Page Nos & Footer", "Stamp Page X of N + Roll No.", "NEW", { showFooterDialog = true }),
+        StudioTileItem(Icons.Rounded.Compress, "Compress PDF", "Shrink large PDFs to exact KB", null, { compressPicker.launch(arrayOf("application/pdf")) }),
         StudioTileItem(Icons.Rounded.Merge, "Merge PDFs", "Combine marksheets losslessly", null, { mergePicker.launch(arrayOf("application/pdf")) }),
-        StudioTileItem(Icons.AutoMirrored.Rounded.CallSplit, "Split / Extract", "Pull exact pages (e.g. 1-3, 5)", null, { splitPicker.launch(arrayOf("application/pdf")) }),
         StudioTileItem(Icons.Rounded.Lock, "Lock AES-256", "Password-protect PDFs offline", "AES-256", { lockPicker.launch(arrayOf("application/pdf")) }),
         StudioTileItem(Icons.Rounded.LockOpen, "Unlock PDF", "Strip password locally", null, { unlockPicker.launch(arrayOf("application/pdf")) }),
-        StudioTileItem(Icons.Rounded.Image, "PDF to Images", "Render pages as crisp JPGs", null, { pdfToImgPicker.launch(arrayOf("application/pdf")) }),
     )
 
     val signTools = listOf(
