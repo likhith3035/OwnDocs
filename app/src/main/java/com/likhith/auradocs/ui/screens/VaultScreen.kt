@@ -150,7 +150,7 @@ fun VaultScreen(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "AuraDocs",
+                        text = "OwnDocs",
                         style = MaterialTheme.typography.displaySmall,
                         color = scheme.onBackground,
                     )

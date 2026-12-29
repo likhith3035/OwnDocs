@@ -130,9 +130,13 @@ class VaultRepository(private val context: Context) {
         val signed = ImageFilters.compositeStamps(redacted, newStamps)
         val texted = ImageFilters.compositeTextStamps(signed, newTextStamps)
         val rendered = ImageFilters.applyWatermark(texted, newWatermark)
-        val outFile = File(pagesDir, "${page.id}_proc.jpg")
+        val prevProc = File(page.processedPath)
+        val outFile = File(pagesDir, "${page.id}_proc_${System.currentTimeMillis()}.jpg")
         FileOutputStream(outFile).use { out ->
             rendered.compress(Bitmap.CompressFormat.JPEG, 92, out)
+        }
+        if (prevProc.absolutePath != outFile.absolutePath && prevProc.absolutePath != page.originalPath) {
+            runCatching { prevProc.delete() }
         }
         if (rendered !== texted) rendered.recycle()
         if (texted !== signed) texted.recycle()
@@ -220,7 +224,7 @@ class VaultRepository(private val context: Context) {
     }
 
     fun createExportFile(fileName: String): File {
-        val safe = fileName.replace(Regex("[^a-zA-Z0-9._-]"), "_").ifBlank { "auradocs_export.pdf" }
+        val safe = fileName.replace(Regex("[^a-zA-Z0-9._-]"), "_").ifBlank { "owndocs_export.pdf" }
         return File(exportsDir, safe)
     }
 
@@ -263,9 +267,9 @@ class VaultRepository(private val context: Context) {
                 MediaStore.Files.getContentUri("external")
             }
             val relPath = if (isImage) {
-                "${Environment.DIRECTORY_PICTURES}/AuraDocs"
+                "${Environment.DIRECTORY_PICTURES}/OwnDocs"
             } else {
-                "${Environment.DIRECTORY_DOWNLOADS}/AuraDocs"
+                "${Environment.DIRECTORY_DOWNLOADS}/OwnDocs"
             }
             val values = ContentValues().apply {
                 put(MediaStore.MediaColumns.DISPLAY_NAME, file.name)
@@ -288,7 +292,7 @@ class VaultRepository(private val context: Context) {
         }.getOrNull()
     }
 
-    fun shareFile(file: File, mimeType: String, chooserTitle: String = "Share via AuraDocs") {
+    fun shareFile(file: File, mimeType: String, chooserTitle: String = "Share via OwnDocs") {
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = mimeType

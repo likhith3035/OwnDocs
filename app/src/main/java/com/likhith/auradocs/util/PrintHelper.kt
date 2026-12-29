@@ -18,7 +18,7 @@ import java.io.FileOutputStream
  * Direct offline Android Print integration (Wi-Fi / USB / Save as PDF) via system [PrintManager].
  */
 object PrintHelper {
-    fun printPdfFile(activity: Activity, pdfFile: File, jobName: String = "AuraDocs Print") {
+    fun printPdfFile(activity: Activity, pdfFile: File, jobName: String = "OwnDocs Print") {
         if (!pdfFile.exists()) return
         val printManager = activity.getSystemService(Context.PRINT_SERVICE) as? PrintManager ?: return
         val adapter = object : PrintDocumentAdapter() {

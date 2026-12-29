@@ -269,7 +269,7 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
                         modifier = Modifier.size(38.dp),
                     )
                 }
-                Text("AuraDocs Vault Locked", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground)
+                Text("OwnDocs Vault Locked", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground)
                 Text(
                     "Authenticate to view your private documents.",
                     style = MaterialTheme.typography.bodySmall,
@@ -379,13 +379,13 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
     if (showExitDialog) {
         AlertDialog(
             onDismissRequest = { showExitDialog = false },
-            title = { Text("Exit AuraDocs?", fontWeight = FontWeight.Bold) },
+            title = { Text("Exit OwnDocs?", fontWeight = FontWeight.Bold) },
             text = {
                 Text(
                     if (state.busy) {
-                        "A task is still finishing. Are you sure you want to exit AuraDocs now?"
+                        "A task is still finishing. Are you sure you want to exit OwnDocs now?"
                     } else {
-                        "Are you sure you want to close AuraDocs? All scanned documents stay saved offline in your vault."
+                        "Are you sure you want to close OwnDocs? All scanned documents stay saved locally in your vault."
                     },
                     style = MaterialTheme.typography.bodyMedium,
                 )
@@ -618,7 +618,7 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
             confirmButton = {
                 TextButton(onClick = {
                     val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    cb.setPrimaryClip(ClipData.newPlainText("AuraDocs OCR", text))
+                    cb.setPrimaryClip(ClipData.newPlainText("OwnDocs OCR", text))
                     vm.clearOcrSheet()
                     scope.launch { snackbarHostState.showSnackbar("Copied extracted text.") }
                 }) { Text("Copy") }

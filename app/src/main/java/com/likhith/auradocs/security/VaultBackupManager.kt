@@ -54,7 +54,7 @@ object VaultBackupManager {
     fun decryptBytes(payload: ByteArray, password: String): ByteArray {
         require(payload.size > MAGIC.size + SALT_LEN + IV_LEN) { "Invalid backup file." }
         val header = payload.copyOfRange(0, MAGIC.size)
-        require(header.contentEquals(MAGIC)) { "Not a valid AuraDocs .aurabackup file." }
+        require(header.contentEquals(MAGIC)) { "Not a valid OwnDocs .aurabackup file." }
         val saltStart = MAGIC.size
         val ivStart = saltStart + SALT_LEN
         val ctStart = ivStart + IV_LEN

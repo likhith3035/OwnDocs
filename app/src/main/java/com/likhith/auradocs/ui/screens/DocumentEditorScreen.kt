@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
@@ -75,6 +77,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -724,7 +727,22 @@ fun DocumentEditorScreen(
             }
         }
 
-        // Main preview canvas with interactive Before <-> After Split Slider
+        // Main preview canvas with smooth HorizontalPager swipe + Before/After Split Slider
+        val pagerState = rememberPagerState(
+            initialPage = safeIndex,
+            pageCount = { doc.pages.size.coerceAtLeast(1) },
+        )
+        LaunchedEffect(safeIndex) {
+            if (doc.pages.isNotEmpty() && pagerState.currentPage != safeIndex) {
+                pagerState.animateScrollToPage(safeIndex)
+            }
+        }
+        LaunchedEffect(pagerState.settledPage) {
+            if (doc.pages.isNotEmpty() && pagerState.settledPage != safeIndex) {
+                onSelectPage(pagerState.settledPage)
+            }
+        }
+
         Box(
             modifier = Modifier
                 .weight(1f)
@@ -735,69 +753,83 @@ fun DocumentEditorScreen(
                 .border(0.8.dp, scheme.outline.copy(alpha = 0.28f), RoundedCornerShape(16.dp)),
             contentAlignment = Alignment.Center,
         ) {
-            if (activePage != null) {
-                Crossfade(targetState = compareMode && File(activePage.originalPath).exists(), label = "editorCompare") { showingCompare ->
-                    if (showingCompare) {
-                        BeforeAfterSliderPreview(
-                            originalPath = activePage.originalPath,
-                            processedPath = activePage.processedPath,
-                            splitFraction = splitFraction,
-                            onSplitChange = { splitFraction = it },
-                        )
-                    } else {
-                        AsyncImage(
-                            model = File(activePage.processedPath),
-                            contentDescription = activePage.label,
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier.fillMaxSize().padding(10.dp),
-                        )
+            if (doc.pages.isNotEmpty()) {
+                HorizontalPager(
+                    state = pagerState,
+                    userScrollEnabled = !compareMode && doc.pages.size > 1,
+                    modifier = Modifier.fillMaxSize(),
+                ) { pageIdx ->
+                    val pageItem = doc.pages[pageIdx]
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Crossfade(
+                            targetState = compareMode && pageIdx == safeIndex && File(pageItem.originalPath).exists(),
+                            label = "editorCompare-$pageIdx",
+                        ) { showingCompare ->
+                            if (showingCompare) {
+                                BeforeAfterSliderPreview(
+                                    originalPath = pageItem.originalPath,
+                                    processedPath = pageItem.processedPath,
+                                    splitFraction = splitFraction,
+                                    onSplitChange = { splitFraction = it },
+                                )
+                            } else {
+                                AsyncImage(
+                                    model = File(pageItem.processedPath),
+                                    contentDescription = pageItem.label,
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.fillMaxSize().padding(10.dp),
+                                )
+                            }
+                        }
                     }
                 }
-                // Floating page indicator pill inside canvas
-                if (!compareMode) {
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = scheme.background.copy(alpha = 0.84f),
-                        border = BorderStroke(0.6.dp, scheme.outline.copy(alpha = 0.3f)),
-                        modifier = Modifier.align(Alignment.TopStart).padding(10.dp),
-                    ) {
-                        Text(
-                            text = "Page ${safeIndex + 1}/${doc.pages.size} · ${activePage.filter.label}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = scheme.onBackground,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                        )
-                    }
-                }
-                // Floating Before / After quick pill inside preview frame
-                if (File(activePage.originalPath).exists()) {
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = if (compareMode) scheme.onBackground else scheme.background.copy(alpha = 0.84f),
-                        border = BorderStroke(0.6.dp, scheme.outline.copy(alpha = 0.35f)),
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(10.dp)
-                            .clip(RoundedCornerShape(50))
-                            .clickable { compareMode = !compareMode },
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                if (activePage != null) {
+                    // Floating page indicator pill inside canvas
+                    if (!compareMode) {
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = scheme.background.copy(alpha = 0.84f),
+                            border = BorderStroke(0.6.dp, scheme.outline.copy(alpha = 0.3f)),
+                            modifier = Modifier.align(Alignment.TopStart).padding(10.dp),
                         ) {
-                            Icon(
-                                Icons.Rounded.Compare,
-                                contentDescription = null,
-                                tint = if (compareMode) scheme.background else scheme.onBackground,
-                                modifier = Modifier.size(13.dp),
-                            )
                             Text(
-                                text = if (compareMode) "Done" else "Compare",
+                                text = "Page ${safeIndex + 1}/${doc.pages.size} · ${activePage.filter.label}",
                                 style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (compareMode) scheme.background else scheme.onBackground,
+                                color = scheme.onBackground,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
                             )
+                        }
+                    }
+                    // Floating Before / After quick pill inside preview frame
+                    if (File(activePage.originalPath).exists()) {
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = if (compareMode) scheme.onBackground else scheme.background.copy(alpha = 0.84f),
+                            border = BorderStroke(0.6.dp, scheme.outline.copy(alpha = 0.35f)),
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(10.dp)
+                                .clip(RoundedCornerShape(50))
+                                .clickable { compareMode = !compareMode },
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            ) {
+                                Icon(
+                                    Icons.Rounded.Compare,
+                                    contentDescription = null,
+                                    tint = if (compareMode) scheme.background else scheme.onBackground,
+                                    modifier = Modifier.size(13.dp),
+                                )
+                                Text(
+                                    text = if (compareMode) "Done" else "Compare",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (compareMode) scheme.background else scheme.onBackground,
+                                )
+                            }
                         }
                     }
                 }

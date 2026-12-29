@@ -180,14 +180,14 @@ fun HomeDashboardScreen(
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.ic_splash_logo),
-                    contentDescription = "AuraDocs",
+                    contentDescription = "OwnDocs",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)),
                 )
                 Spacer(Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "AuraDocs",
+                        text = "OwnDocs",
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.ExtraBold,
                         color = scheme.onBackground,

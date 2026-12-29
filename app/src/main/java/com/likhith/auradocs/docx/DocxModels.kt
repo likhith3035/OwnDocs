@@ -140,7 +140,7 @@ object WordTemplates {
                             ),
                         ),
                         DocBlock(type = DocBlockType.HEADING2, text = "PROJECTS", bold = true),
-                        DocBlock(type = DocBlockType.BULLET, text = "AuraDocs — 100% offline Android document scanner, converter, and Word editor (Kotlin, Jetpack Compose)."),
+                        DocBlock(type = DocBlockType.BULLET, text = "OwnDocs — 100% offline Android document scanner, converter, and Word editor (Kotlin, Jetpack Compose)."),
                         DocBlock(type = DocBlockType.BULLET, text = "Project Name — Describe problem solved, stack used, and measurable result."),
                         DocBlock(type = DocBlockType.HEADING2, text = "SKILLS", bold = true),
                         DocBlock(type = DocBlockType.PARAGRAPH, text = "Kotlin, Java, Python, Jetpack Compose, SQL, Git, Android Studio, REST APIs"),

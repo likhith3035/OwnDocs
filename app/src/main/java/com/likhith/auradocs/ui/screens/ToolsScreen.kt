@@ -85,6 +85,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -345,7 +346,7 @@ fun ToolsScreen(
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Image(
                     painter = painterResource(id = R.drawable.ic_splash_logo),
-                    contentDescription = "AuraDocs",
+                    contentDescription = "OwnDocs",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)),
                 )
@@ -867,7 +868,7 @@ fun SettingsScreen(
                         Text("Biometric Vault Lock", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
                         Text(
                             if (canUseBiometrics) {
-                                "Require fingerprint, face, or device PIN when opening AuraDocs."
+                                "Require fingerprint, face, or device PIN when opening OwnDocs."
                             } else {
                                 "Set up a screen lock in Android Settings to enable Vault Lock."
                             },
@@ -977,19 +978,48 @@ fun SettingsScreen(
             }
         }
         item {
+            val uriHandler = LocalUriHandler.current
             AuraHairlineCard {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("AuraDocs v1.0.0", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_splash_logo),
+                            contentDescription = "OwnDocs",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)),
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("OwnDocs v1.0.0", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = scheme.onSurface)
+                            Text("Created from scratch by Kami Likhith", style = MaterialTheme.typography.bodySmall, color = OFFLINE_DOT_GREEN, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
                     Text(
-                        "Built from scratch in Kotlin + Jetpack Compose by Kami Likhith.",
+                        "100% original Android app engineered from the ground up in Kotlin + Jetpack Compose — zero clones, zero templates, zero ads, zero watermarks.",
                         style = MaterialTheme.typography.bodySmall,
                         color = scheme.onSurfaceVariant,
                     )
                     Text(
-                        "Hybrid engine: Google ML Kit Document Scanner + offline fallback + PDFBox-Android.",
+                        "Stack: Pure-Kotlin OOXML (.docx) engine, CameraX Studio, Google ML Kit Document Scanner & OCR, PDFBox-Android (Apache 2.0), BiometricPrompt, AES-256-GCM Backup.",
                         style = MaterialTheme.typography.bodySmall,
                         color = scheme.onSurfaceVariant,
                     )
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = { uriHandler.openUri("https://github.com/likhith3035") },
+                            shape = RoundedCornerShape(50),
+                            modifier = Modifier.weight(1f),
+                        ) { Text("GitHub", maxLines = 1, fontWeight = FontWeight.Bold) }
+                        OutlinedButton(
+                            onClick = { uriHandler.openUri("https://linkedin.com/in/likhith-kami") },
+                            shape = RoundedCornerShape(50),
+                            modifier = Modifier.weight(1f),
+                        ) { Text("LinkedIn", maxLines = 1) }
+                        OutlinedButton(
+                            onClick = { uriHandler.openUri("https://www.instagram.com/lucky__likhith") },
+                            shape = RoundedCornerShape(50),
+                            modifier = Modifier.weight(1f),
+                        ) { Text("Instagram", maxLines = 1) }
+                    }
                 }
             }
         }

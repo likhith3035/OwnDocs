@@ -97,7 +97,7 @@ class ExpiryReminderReceiver : BroadcastReceiver() {
         val body = if (daysLeft <= 0L) {
             "Your saved document is expiring today — renew it soon."
         } else {
-            "Expires in $daysLeft day(s). Check AuraDocs to renew or update."
+            "Expires in $daysLeft day(s). Check OwnDocs to renew or update."
         }
         val notif = NotificationCompat.Builder(context, ExpiryReminderScheduler.CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)

@@ -30,7 +30,7 @@ class VaultLockManager(context: Context) {
 
     fun authenticate(
         activity: FragmentActivity,
-        title: String = "Unlock AuraDocs Vault",
+        title: String = "Unlock OwnDocs Vault",
         subtitle: String = "Verify with fingerprint, face, or device lock",
         onSuccess: () -> Unit,
         onError: (String) -> Unit,

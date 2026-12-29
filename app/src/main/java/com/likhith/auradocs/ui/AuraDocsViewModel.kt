@@ -283,7 +283,7 @@ class AuraDocsViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             _state.update { it.copy(busy = true, statusMessage = "Compressing PDF (${level.label})...") }
             runCatching {
-                val outFile = repository.createExportFile("AuraDocs_${level.name.lowercase()}_${System.currentTimeMillis()}.pdf")
+                val outFile = repository.createExportFile("OwnDocs_${level.name.lowercase()}_${System.currentTimeMillis()}.pdf")
                 val sum = CompressionEngine.compressPdfWithOptions(getApplication(), uri, level, targetMaxKb, grayscale, outFile)
                 repository.saveToPublicStorage(outFile, sum.mimeType)
                 refreshStorageStats()
@@ -314,10 +314,10 @@ class AuraDocsViewModel(application: Application) : AndroidViewModel(application
             _state.update { it.copy(busy = true, statusMessage = "Compressing ${uris.size} image(s)...") }
             runCatching {
                 val sum = if (bundleZip || uris.size > 1) {
-                    val outZip = repository.createExportFile("AuraDocs_Compressed_${System.currentTimeMillis()}.zip")
+                    val outZip = repository.createExportFile("OwnDocs_Compressed_${System.currentTimeMillis()}.zip")
                     CompressionEngine.batchCompressImagesToZip(getApplication(), uris, format, quality, maxDim, targetMaxKb, grayscale, outZip)
                 } else {
-                    val outFile = repository.createExportFile("AuraDocs_Compressed_${System.currentTimeMillis()}.${format.extension}")
+                    val outFile = repository.createExportFile("OwnDocs_Compressed_${System.currentTimeMillis()}.${format.extension}")
                     CompressionEngine.compressImageUri(getApplication(), uris.first(), format, quality, maxDim, targetMaxKb, grayscale, outFile)
                 }
                 repository.saveToPublicStorage(sum.outFile, sum.mimeType)
@@ -371,7 +371,7 @@ class AuraDocsViewModel(application: Application) : AndroidViewModel(application
                     it.copy(
                         busy = false,
                         lastExport = first?.let { f -> ExportResult(f.name, f.absolutePath, format.mimeType, f.length()) },
-                        statusMessage = "Saved ${files.size} ${format.label} file(s) to Pictures/AuraDocs.",
+                        statusMessage = "Saved ${files.size} ${format.label} file(s) to Pictures/OwnDocs.",
                     )
                 }
             }.onFailure { err ->
@@ -385,7 +385,7 @@ class AuraDocsViewModel(application: Application) : AndroidViewModel(application
             _state.update { it.copy(busy = true, statusMessage = "Extracting PDF → .$ext...") }
             runCatching {
                 val doc = ConversionEngine.pdfToWordDocument(getApplication(), uri, "PDF_Export", useOcrIfScanned = true)
-                val outFile = repository.createExportFile("AuraDocs_PDF_${System.currentTimeMillis()}.$ext")
+                val outFile = repository.createExportFile("OwnDocs_PDF_${System.currentTimeMillis()}.$ext")
                 val mime = when (ext) {
                     "md" -> { outFile.writeText(DocxCodec.toMarkdown(doc)); "text/markdown" }
                     "html" -> { outFile.writeText(DocxCodec.toHtml(doc)); "text/html" }
@@ -1033,7 +1033,7 @@ class AuraDocsViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             _state.update { it.copy(busy = true, statusMessage = "Compressing PDF to ≤ $targetMaxKb KB...") }
             runCatching {
-                val outFile = repository.createExportFile("AuraDocs_Compressed_${targetMaxKb}KB_${System.currentTimeMillis()}.pdf")
+                val outFile = repository.createExportFile("OwnDocs_Compressed_${targetMaxKb}KB_${System.currentTimeMillis()}.pdf")
                 PdfEngine.compressExternalPdf(getApplication(), uri, targetMaxKb.coerceIn(50, 20000), outFile)
                 repository.saveToPublicStorage(outFile, "application/pdf")
                 val res = ExportResult(outFile.name, outFile.absolutePath, "application/pdf", outFile.length())
@@ -1059,7 +1059,7 @@ class AuraDocsViewModel(application: Application) : AndroidViewModel(application
             _state.update { it.copy(busy = true, statusMessage = "Encrypting vault backup (AES-256)...") }
             runCatching {
                 val stamp = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
-                val outFile = repository.createExportFile("AuraDocs_Vault_$stamp.aurabackup")
+                val outFile = repository.createExportFile("OwnDocs_Vault_$stamp.aurabackup")
                 VaultBackupManager.exportEncryptedBackup(getApplication(), password, outFile)
                 repository.saveToPublicStorage(outFile, "application/octet-stream")
                 val res = ExportResult(outFile.name, outFile.absolutePath, "application/octet-stream", outFile.length())
@@ -1191,7 +1191,7 @@ class AuraDocsViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             _state.update { it.copy(busy = true, statusMessage = "Encrypting PDF (AES-256)...") }
             runCatching {
-                val outFile = repository.createExportFile("AuraDocs_Locked_${System.currentTimeMillis()}.pdf")
+                val outFile = repository.createExportFile("OwnDocs_Locked_${System.currentTimeMillis()}.pdf")
                 PdfEngine.lockPdf(getApplication(), uri, password, printOnly, outFile)
                 repository.saveToPublicStorage(outFile, "application/pdf")
                 val res = ExportResult(outFile.name, outFile.absolutePath, "application/pdf", outFile.length())
@@ -1206,7 +1206,7 @@ class AuraDocsViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             _state.update { it.copy(busy = true, statusMessage = "Unlocking PDF locally...") }
             runCatching {
-                val outFile = repository.createExportFile("AuraDocs_Unlocked_${System.currentTimeMillis()}.pdf")
+                val outFile = repository.createExportFile("OwnDocs_Unlocked_${System.currentTimeMillis()}.pdf")
                 PdfEngine.unlockPdf(getApplication(), uri, password, outFile)
                 repository.saveToPublicStorage(outFile, "application/pdf")
                 val res = ExportResult(outFile.name, outFile.absolutePath, "application/pdf", outFile.length())
@@ -1321,7 +1321,7 @@ class AuraDocsViewModel(application: Application) : AndroidViewModel(application
                     it.copy(
                         busy = false,
                         lastExport = res,
-                        statusMessage = "Exported ${VaultRepository.formatBytes(size)}" + if (savePublic) " to Downloads/AuraDocs" else "",
+                        statusMessage = "Exported ${VaultRepository.formatBytes(size)}" + if (savePublic) " to Downloads/OwnDocs" else "",
                     )
                 }
             }.onFailure { err ->
@@ -1380,7 +1380,7 @@ class AuraDocsViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             _state.update { it.copy(busy = true, statusMessage = "Merging ${uris.size} PDFs...") }
             runCatching {
-                val outFile = repository.createExportFile("AuraDocs_Merged_${System.currentTimeMillis()}.pdf")
+                val outFile = repository.createExportFile("OwnDocs_Merged_${System.currentTimeMillis()}.pdf")
                 PdfEngine.mergePdfUris(getApplication(), uris, outFile)
                 repository.saveToPublicStorage(outFile, "application/pdf")
                 val res = ExportResult(outFile.name, outFile.absolutePath, "application/pdf", outFile.length())
@@ -1400,7 +1400,7 @@ class AuraDocsViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             _state.update { it.copy(busy = true, statusMessage = "Extracting pages...") }
             runCatching {
-                val outFile = repository.createExportFile("AuraDocs_Extracted_${System.currentTimeMillis()}.pdf")
+                val outFile = repository.createExportFile("OwnDocs_Extracted_${System.currentTimeMillis()}.pdf")
                 PdfEngine.extractPdfPages(getApplication(), uri, pages, outFile)
                 repository.saveToPublicStorage(outFile, "application/pdf")
                 val res = ExportResult(outFile.name, outFile.absolutePath, "application/pdf", outFile.length())
@@ -1418,7 +1418,7 @@ class AuraDocsViewModel(application: Application) : AndroidViewModel(application
                 val outDir = File(getApplication<Application>().cacheDir, "exports/pdf_pages_${System.currentTimeMillis()}")
                 val imgs = PdfEngine.pdfToImages(getApplication(), uri, outDir)
                 imgs.forEach { repository.saveToPublicStorage(it, "image/jpeg") }
-                _state.update { it.copy(busy = false, statusMessage = "Saved ${imgs.size} image(s) to Pictures/AuraDocs.") }
+                _state.update { it.copy(busy = false, statusMessage = "Saved ${imgs.size} image(s) to Pictures/OwnDocs.") }
             }.onFailure { err ->
                 _state.update { it.copy(busy = false, statusMessage = "Convert error: ${err.message}") }
             }
@@ -1432,7 +1432,7 @@ class AuraDocsViewModel(application: Application) : AndroidViewModel(application
                 val file = repository.saveSignatureBitmap(bitmap, label)
                 repository.saveToPublicStorage(file, "image/png")
                 val sigs = withContext(Dispatchers.IO) { repository.listSignatures() }
-                _state.update { it.copy(busy = false, savedSignatures = sigs, statusMessage = "Saved transparent PNG to Pictures/AuraDocs.") }
+                _state.update { it.copy(busy = false, savedSignatures = sigs, statusMessage = "Saved transparent PNG to Pictures/OwnDocs.") }
             }.onFailure { err ->
                 _state.update { it.copy(busy = false, statusMessage = "Signature error: ${err.message}") }
             }
@@ -1451,7 +1451,7 @@ class AuraDocsViewModel(application: Application) : AndroidViewModel(application
                 cleanPng.recycle()
                 repository.saveToPublicStorage(file, "image/png")
                 val sigs = withContext(Dispatchers.IO) { repository.listSignatures() }
-                _state.update { it.copy(busy = false, savedSignatures = sigs, statusMessage = "Clean signature PNG saved to Pictures/AuraDocs.") }
+                _state.update { it.copy(busy = false, savedSignatures = sigs, statusMessage = "Clean signature PNG saved to Pictures/OwnDocs.") }
             }.onFailure { err ->
                 _state.update { it.copy(busy = false, statusMessage = "Extract error: ${err.message}") }
             }
@@ -1468,7 +1468,7 @@ class AuraDocsViewModel(application: Application) : AndroidViewModel(application
             _state.update {
                 it.copy(
                     statusMessage = if (uri != null) {
-                        "Saved to ${if (result.mimeType.startsWith("image/")) "Pictures" else "Downloads"}/AuraDocs"
+                        "Saved to ${if (result.mimeType.startsWith("image/")) "Pictures" else "Downloads"}/OwnDocs"
                     } else {
                         "Could not save file."
                     },
