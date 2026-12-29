@@ -13,6 +13,7 @@
 ![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white)
 ![Unit Tests](https://img.shields.io/badge/Unit%20Tests-32%2F32%20Passing-22C55E?style=for-the-badge)
 ![Zero Cloud](https://img.shields.io/badge/Document%20Uploads-Zero-0D0D0F?style=for-the-badge)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-22C55E?style=for-the-badge)](LICENSE)
 
 </div>
 
@@ -120,6 +121,19 @@ flowchart TD
 $env:JAVA_HOME = "D:\jdks\jbr-21"
 .\gradlew.bat :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease
 ```
+
+---
+
+## License, Notices & Documentation
+
+- **License:** OwnDocs source code is licensed under the **[GNU General Public License v3.0](LICENSE)** — open to inspect, study, and contribute, while preventing closed-source ad-filled clones.
+- **Third-Party Notices:** See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for Apache 2.0 libraries (PDFBox-Android, Coil 3, AndroidX/Compose/CameraX), proprietary Google ML Kit Terms of Service, and JUnit 4 (EPL 1.0).
+- **Privacy Policy:** [PRIVACY.md](PRIVACY.md)
+- **Security Policy:** [SECURITY.md](SECURITY.md)
+- **Changelog:** [CHANGELOG.md](CHANGELOG.md)
+- **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md)
+
+> **Disclaimer:** Always double-check compressed PDFs, masked/redacted IDs, and OCR-converted Word documents before submitting to official exam, banking, government, or legal portals. **CamScanner**, **iLovePDF**, **Microsoft Word**, **WhatsApp**, **Google**, and **ML Kit** are trademarks of their respective owners; OwnDocs is an independent project and is not affiliated with or endorsed by any of them.
 
 ---
 

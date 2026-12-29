@@ -788,10 +788,85 @@ fun SettingsScreen(
     var backupPassword by remember { mutableStateOf("") }
     var restoreUri by remember { mutableStateOf<Uri?>(null) }
     var restorePassword by remember { mutableStateOf("") }
+    var showLicensesDialog by remember { mutableStateOf(false) }
 
     val restorePicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri -> if (uri != null) { restorePassword = ""; restoreUri = uri } }
+
+    if (showLicensesDialog) {
+        val uriHandler = LocalUriHandler.current
+        AlertDialog(
+            onDismissRequest = { showLicensesDialog = false },
+            title = { Text("Licenses & Disclaimer") },
+            text = {
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth().height(340.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("OwnDocs Source License", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                            Text(
+                                "GNU General Public License v3.0 (GPL-3.0). Copyright (C) 2026 Kami Likhith (@likhith3035). Free to inspect, study, and contribute; forks must remain open-source under GPL-3.0.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = scheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("Open-Source Libraries (Apache 2.0)", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                            Text(
+                                "PDFBox-Android (com.tom-roush), Coil 3, AndroidX Compose / Material 3 / CameraX / Biometric / ExifInterface / Core / Lifecycle, Kotlinx Coroutines & Serialization.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = scheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("Google ML Kit (Proprietary Terms)", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                            Text(
+                                "ML Kit Document Scanner and Text Recognition (Latin & Devanagari) run on-device via Google Play Services under Google APIs Terms of Service. CameraX Studio provides a Play-Services-free fallback.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = scheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("Test Dependency (EPL 1.0)", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                            Text(
+                                "JUnit 4 (local JVM tests only; not included in release APKs).",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = scheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("Disclaimer & Trademarks", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                            Text(
+                                "Always double-check compressed PDFs, masked/redacted IDs, and OCR-converted Word documents before submitting to official exam, banking, government, or legal portals. " +
+                                    "OwnDocs is an independent app not affiliated with CamScanner, iLovePDF, Microsoft Word, WhatsApp, or Google.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = scheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { uriHandler.openUri("https://www.gnu.org/licenses/gpl-3.0.html") }) {
+                    Text("GPL-3.0")
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showLicensesDialog = false }) { Text("Close") }
+            },
+        )
+    }
 
     if (showBackupDialog) {
         AlertDialog(
@@ -973,6 +1048,38 @@ fun SettingsScreen(
                             "No ads, no analytics, no All-Files-Access. Google Play Services only uses network for a one-time on-device ML Kit scanner/OCR model download.",
                         style = MaterialTheme.typography.bodySmall,
                         color = scheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+        item {
+            AuraHairlineCard {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showLicensesDialog = true }
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Icon(
+                        Icons.Rounded.Description,
+                        contentDescription = null,
+                        tint = OFFLINE_DOT_GREEN,
+                        modifier = Modifier.size(22.dp),
+                    )
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("Licenses & Disclaimer", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                        Text(
+                            "GNU GPL-3.0 · Third-party notices · Trademark disclaimer",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = scheme.onSurfaceVariant,
+                        )
+                    }
+                    Icon(
+                        Icons.Rounded.ChevronRight,
+                        contentDescription = null,
+                        tint = scheme.onSurfaceVariant,
                     )
                 }
             }
