@@ -813,8 +813,7 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
             AnimatedContent(
                 targetState = routeKey,
                 transitionSpec = {
-                    (fadeIn(tween(180)) + slideInVertically(tween(200)) { it / 28 })
-                        .togetherWith(fadeOut(tween(130)))
+                    fadeIn(tween(110)).togetherWith(fadeOut(tween(90)))
                 },
                 label = "auraRoute",
             ) { _ ->

@@ -286,7 +286,6 @@ fun ToolsScreen(
 
     val studios = listOf(
         StudioTileItem(Icons.Rounded.Badge, "ID Card A4 Studio", "2-side exact 85.6×54 mm print", "POPULAR", { onStartScan(DocMode.ID_CARD) }),
-        StudioTileItem(Icons.Rounded.GridView, "Passport 4×6\" Sheet", "8 × 35×45 mm photos w/ guides", "NEW", { onImportGallery(DocMode.PORTAL_MEDIA) }),
         StudioTileItem(Icons.Rounded.Compress, "Exact-KB Compressor", "UPSC / SSC / GATE / PAN presets", "EXACT KB", { onImportGallery(DocMode.PORTAL_MEDIA) }),
         StudioTileItem(Icons.AutoMirrored.Rounded.BrandingWatermark, "Anti-Misuse Mark", "Scan & stamp purpose + date", "SAFE ID", { onImportGallery(DocMode.ID_CARD) }),
         StudioTileItem(Icons.Rounded.VisibilityOff, "Redact / Mask ID", "Blackout Aadhaar & bank digits", "PRIVACY", { onImportGallery(DocMode.ID_CARD) }),
