@@ -9,9 +9,13 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +30,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -33,20 +38,25 @@ import androidx.compose.material.icons.automirrored.rounded.BrandingWatermark
 import androidx.compose.material.icons.automirrored.rounded.CallSplit
 import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.Badge
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Compress
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Draw
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.Merge
 import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.PictureAsPdf
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -57,6 +67,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,6 +76,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -72,10 +84,13 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.likhith.auradocs.R
 import com.likhith.auradocs.data.DocMode
 import com.likhith.auradocs.data.VaultRepository
 import com.likhith.auradocs.ui.ThemePreference
@@ -84,6 +99,7 @@ import com.likhith.auradocs.ui.components.AuraModePill
 import com.likhith.auradocs.ui.components.CameraGuideMiniGraphic
 import com.likhith.auradocs.ui.components.CompressionLabMiniGraphic
 import com.likhith.auradocs.ui.components.ConvertHubMiniGraphic
+import com.likhith.auradocs.ui.components.OFFLINE_DOT_GREEN
 import com.likhith.auradocs.ui.components.PAGE_GUTTER
 import com.likhith.auradocs.ui.components.PassportGridMiniGraphic
 import com.likhith.auradocs.ui.components.PrivacyOfflinePill
@@ -130,6 +146,9 @@ fun ToolsScreen(
     var unlockUri by remember { mutableStateOf<Uri?>(null) }
     var unlockPassword by remember { mutableStateOf("") }
     var showSignaturePad by remember { mutableStateOf(false) }
+    var activeCategory by remember { mutableIntStateOf(0) } // 0=All, 1=Studios, 2=PDF, 3=Image, 4=Sign
+    var showSearch by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
 
     val mergePicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenMultipleDocuments(),
@@ -306,132 +325,209 @@ fun ToolsScreen(
         StudioTileItem(Icons.Rounded.AutoFixHigh, "Extract from Photo", "Auto-remove paper background", "SMART", { sigPhotoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }),
     )
 
+    val q = searchQuery.trim()
+    fun matches(title: String, sub: String) = q.isEmpty() || title.contains(q, true) || sub.contains(q, true)
+    val filteredStudios = studios.filter { matches(it.title, it.subtitle) }
+    val filteredPdf = pdfTools.filter { matches(it.title, it.subtitle) }
+    val filteredSign = signTools.filter { matches(it.title, it.subtitle) }
+
+    val showStudios = activeCategory == 0 || activeCategory == 1 || activeCategory == 3
+    val showPdf = activeCategory == 0 || activeCategory == 2
+    val showSign = activeCategory == 0 || activeCategory == 4
+
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 18.dp, bottom = 104.dp),
+        modifier = Modifier.fillMaxSize().background(scheme.background),
+        contentPadding = PaddingValues(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 14.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        // Brand Header matching Home Dashboard
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Toolkit", style = MaterialTheme.typography.displaySmall, color = scheme.onBackground)
-                Text(
-                    "All PDF & image studios run locally — zero uploads, zero watermarks.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = scheme.onSurfaceVariant,
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Image(
+                    painter = painterResource(id = R.drawable.ic_splash_logo),
+                    contentDescription = "AuraDocs",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)),
+                )
+                Spacer(Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Tools", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = scheme.onBackground)
+                    Text("All PDF & image studios · Local-First", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+                }
+                Surface(
+                    shape = CircleShape,
+                    color = scheme.surfaceContainer,
+                    border = BorderStroke(0.7.dp, scheme.outline.copy(alpha = 0.35f)),
+                ) {
+                    IconButton(onClick = { showSearch = !showSearch; if (!showSearch) searchQuery = "" }, modifier = Modifier.size(40.dp)) {
+                        Icon(Icons.Rounded.Search, contentDescription = "Search tools", tint = scheme.onSurface, modifier = Modifier.size(20.dp))
+                    }
+                }
+            }
+        }
+
+        if (showSearch) {
+            item {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    placeholder = { Text("Search tools (compress, merge, sign, word)...") },
+                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         }
 
-        item { Text("QUICK SEND & STUDIOS", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant) }
+        // Crisp Category Filter Pills
         item {
-            AuraHairlineCard(onClick = onOpenWhatsAppDirect) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(42.dp)
-                            .clip(CircleShape)
-                            .background(WHATSAPP_GREEN.copy(alpha = 0.14f)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        WhatsAppIcon(size = 22.dp, tint = WHATSAPP_GREEN)
-                    }
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            "WhatsApp Direct (No Save)",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = scheme.onSurface,
-                        )
-                        Text(
-                            "Enter any number to open WhatsApp chat for print shops & offices.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = scheme.onSurfaceVariant,
-                        )
-                    }
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                listOf("All", "Studios", "PDF", "Image", "Sign").forEachIndexed { idx, label ->
+                    val selected = activeCategory == idx
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = WHATSAPP_GREEN.copy(alpha = 0.16f),
+                        color = if (selected) OFFLINE_DOT_GREEN.copy(alpha = 0.16f) else scheme.surfaceContainer,
+                        border = BorderStroke(0.9.dp, if (selected) OFFLINE_DOT_GREEN.copy(alpha = 0.8f) else scheme.outline.copy(alpha = 0.30f)),
+                        modifier = Modifier.clip(RoundedCornerShape(50)).clickable { activeCategory = idx },
                     ) {
                         Text(
-                            text = "OPEN",
+                            text = label,
                             style = MaterialTheme.typography.labelSmall,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = WHATSAPP_GREEN,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (selected) scheme.onSurface else scheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
                         )
                     }
                 }
             }
         }
-        item {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                FlagshipGraphicTile(
-                    title = "Word Studio",
-                    subtitle = "Edit .docx w/ tables & PDF export",
-                    badge = "PRO",
-                    graphic = { WordStudioMiniGraphic() },
-                    onClick = onOpenNewWordDoc,
-                    modifier = Modifier.weight(1f),
-                )
-                FlagshipGraphicTile(
-                    title = "Convert Hub",
-                    subtitle = "PDF ↔ Word ↔ Image ↔ MD/CSV",
-                    badge = "ALL-IN-1",
-                    graphic = { ConvertHubMiniGraphic() },
-                    onClick = onOpenConvertHub,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-        item {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                FlagshipGraphicTile(
-                    title = "Compression Lab",
-                    subtitle = "Text-safe PDF & batch ZIP",
-                    badge = "SMART",
-                    graphic = { CompressionLabMiniGraphic() },
-                    onClick = onOpenCompressionLab,
-                    modifier = Modifier.weight(1f),
-                )
-                FlagshipGraphicTile(
-                    title = "Studio Camera",
-                    subtitle = "ID & Passport oval guides",
-                    badge = "OFFLINE",
-                    graphic = { CameraGuideMiniGraphic() },
-                    onClick = onOpenCameraStudio,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-        item {
-            AuraHairlineCard(onClick = { onImportGallery(DocMode.PORTAL_MEDIA) }) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+
+        // WhatsApp Direct Banner with subtle emerald diagonal sheen
+        if (q.isEmpty() || matches("WhatsApp Direct", "send documents without saving")) {
+            item {
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = scheme.surfaceContainerLow,
+                    border = BorderStroke(0.85.dp, scheme.outline.copy(alpha = 0.36f)),
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).clickable(onClick = onOpenWhatsAppDirect),
                 ) {
-                    PassportGridMiniGraphic()
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("4×6\" Passport Photo Sheet", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                        Text("8 × 35×45 mm photos with cut guides — saves ₹100 at studios.", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Brush.horizontalGradient(listOf(Color.Transparent, WHATSAPP_GREEN.copy(alpha = 0.10f))))
+                            .padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier.size(42.dp).clip(CircleShape).background(WHATSAPP_GREEN.copy(alpha = 0.14f)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            WhatsAppIcon(size = 22.dp, tint = WHATSAPP_GREEN)
+                        }
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("WhatsApp Direct", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = scheme.onSurface)
+                            Text("Send documents without saving contacts.", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                        }
+                        Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = scheme.onSurfaceVariant)
                     }
                 }
             }
         }
-        items(studios.chunked(2)) { pair -> StudioTileRow(pair) }
 
-        item { Spacer(Modifier.height(2.dp)) }
-        item { Text("PDF TOOLS", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant) }
-        items(pdfTools.chunked(2)) { pair -> StudioTileRow(pair) }
+        if (showStudios && q.isEmpty()) {
+            item { ToolsSectionHeader(Icons.Rounded.Layers, "Document Studios") }
+            item {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    FlagshipGraphicTile(
+                        title = "Word Studio",
+                        subtitle = "Edit .docx w/ tables & PDF export",
+                        badge = "PRO",
+                        graphic = { WordStudioMiniGraphic() },
+                        onClick = onOpenNewWordDoc,
+                        modifier = Modifier.weight(1f),
+                    )
+                    FlagshipGraphicTile(
+                        title = "Convert Hub",
+                        subtitle = "PDF ↔ Word ↔ Image ↔ MD/CSV",
+                        badge = "ALL-IN-1",
+                        graphic = { ConvertHubMiniGraphic() },
+                        onClick = onOpenConvertHub,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            item {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    FlagshipGraphicTile(
+                        title = "Compression Lab",
+                        subtitle = "Text-safe PDF & batch ZIP",
+                        badge = "SMART",
+                        graphic = { CompressionLabMiniGraphic() },
+                        onClick = onOpenCompressionLab,
+                        modifier = Modifier.weight(1f),
+                    )
+                    FlagshipGraphicTile(
+                        title = "Studio Camera",
+                        subtitle = "ID & Passport oval guides",
+                        badge = "OFFLINE",
+                        graphic = { CameraGuideMiniGraphic() },
+                        onClick = onOpenCameraStudio,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            item {
+                AuraHairlineCard(onClick = { onImportGallery(DocMode.PORTAL_MEDIA) }) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        PassportGridMiniGraphic()
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("4×6\" Passport Photo Sheet", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            Text("8 × 35×45 mm photos with cut guides.", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                        }
+                        Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = scheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
 
-        item { Spacer(Modifier.height(2.dp)) }
-        item { Text("SIGNATURE", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant) }
-        items(signTools.chunked(2)) { pair -> StudioTileRow(pair) }
+        if (showStudios && filteredStudios.isNotEmpty()) {
+            if (q.isNotEmpty()) item { ToolsSectionHeader(Icons.Rounded.Image, "Image & Utility") }
+            items(filteredStudios.chunked(2)) { pair -> StudioTileRow(pair) }
+        }
+
+        if (showPdf && filteredPdf.isNotEmpty()) {
+            item { Spacer(Modifier.height(2.dp)) }
+            item { ToolsSectionHeader(Icons.Rounded.PictureAsPdf, "PDF Tools") }
+            items(filteredPdf.chunked(2)) { pair -> StudioTileRow(pair) }
+        }
+
+        if (showSign && filteredSign.isNotEmpty()) {
+            item { Spacer(Modifier.height(2.dp)) }
+            item { ToolsSectionHeader(Icons.Rounded.Draw, "Signature") }
+            items(filteredSign.chunked(2)) { pair -> StudioTileRow(pair) }
+        }
+    }
+}
+
+@Composable
+private fun ToolsSectionHeader(icon: ImageVector, title: String) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+        modifier = Modifier.padding(top = 2.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = OFFLINE_DOT_GREEN, modifier = Modifier.size(17.dp))
+        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = scheme.onBackground)
     }
 }
 
