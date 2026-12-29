@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -87,9 +88,14 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -383,7 +389,7 @@ fun WordEditorScreen(
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(pageBg)) {
+    Column(modifier = Modifier.fillMaxSize().background(pageBg).imePadding()) {
         // Sleek distraction-free top bar
         Row(
             modifier = Modifier
@@ -904,6 +910,9 @@ private fun WordBlockRow(
                         onValueChange = onTextChange,
                         enabled = !readMode,
                         cursorBrush = SolidColor(textColor),
+                        visualTransformation = remember(textColor, hintColor) {
+                            InlineMarkupVisualTransformation(markerColor = hintColor.copy(alpha = 0.45f))
+                        },
                         textStyle = TextStyle(
                             color = textColor,
                             fontSize = fontSize,
@@ -920,5 +929,51 @@ private fun WordBlockRow(
                 }
             }
         }
+    }
+}
+
+/**
+ * Live WYSIWYG inline formatter for **bold**, *italic*, __underline__, and ~~strike~~.
+ * Keeps character offsets 1:1 via [OffsetMapping.Identity] so cursor editing never jumps,
+ * while softening the raw marker characters visually as you type.
+ */
+private class InlineMarkupVisualTransformation(
+    private val markerColor: Color,
+) : VisualTransformation {
+    private val tokenRegex = Regex("(\\*\\*[^*]+\\*\\*)|(__[^_]+__)|(~~[^~]+~~)|(\\*[^*]+\\*)")
+
+    override fun filter(text: AnnotatedString): TransformedText {
+        val raw = text.text
+        val builder = AnnotatedString.Builder(raw)
+        val dimStyle = SpanStyle(color = markerColor, fontSize = 10.sp)
+
+        for (match in tokenRegex.findAll(raw)) {
+            val tok = match.value
+            val start = match.range.first
+            val end = match.range.last + 1
+            when {
+                tok.startsWith("**") && tok.endsWith("**") && tok.length > 4 -> {
+                    builder.addStyle(dimStyle, start, start + 2)
+                    builder.addStyle(SpanStyle(fontWeight = FontWeight.Bold), start + 2, end - 2)
+                    builder.addStyle(dimStyle, end - 2, end)
+                }
+                tok.startsWith("__") && tok.endsWith("__") && tok.length > 4 -> {
+                    builder.addStyle(dimStyle, start, start + 2)
+                    builder.addStyle(SpanStyle(textDecoration = TextDecoration.Underline), start + 2, end - 2)
+                    builder.addStyle(dimStyle, end - 2, end)
+                }
+                tok.startsWith("~~") && tok.endsWith("~~") && tok.length > 4 -> {
+                    builder.addStyle(dimStyle, start, start + 2)
+                    builder.addStyle(SpanStyle(textDecoration = TextDecoration.LineThrough), start + 2, end - 2)
+                    builder.addStyle(dimStyle, end - 2, end)
+                }
+                tok.startsWith("*") && tok.endsWith("*") && tok.length > 2 -> {
+                    builder.addStyle(dimStyle, start, start + 1)
+                    builder.addStyle(SpanStyle(fontStyle = FontStyle.Italic), start + 1, end - 1)
+                    builder.addStyle(dimStyle, end - 1, end)
+                }
+            }
+        }
+        return TransformedText(builder.toAnnotatedString(), OffsetMapping.Identity)
     }
 }

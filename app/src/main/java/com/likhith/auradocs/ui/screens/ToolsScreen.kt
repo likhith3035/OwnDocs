@@ -81,10 +81,15 @@ import com.likhith.auradocs.data.VaultRepository
 import com.likhith.auradocs.ui.ThemePreference
 import com.likhith.auradocs.ui.components.AuraHairlineCard
 import com.likhith.auradocs.ui.components.AuraModePill
+import com.likhith.auradocs.ui.components.CameraGuideMiniGraphic
+import com.likhith.auradocs.ui.components.CompressionLabMiniGraphic
+import com.likhith.auradocs.ui.components.ConvertHubMiniGraphic
 import com.likhith.auradocs.ui.components.PAGE_GUTTER
+import com.likhith.auradocs.ui.components.PassportGridMiniGraphic
 import com.likhith.auradocs.ui.components.PrivacyOfflinePill
 import com.likhith.auradocs.ui.components.WHATSAPP_GREEN
 import com.likhith.auradocs.ui.components.WhatsAppIcon
+import com.likhith.auradocs.ui.components.WordStudioMiniGraphic
 import java.io.File
 
 private data class StudioTileItem(
@@ -366,26 +371,57 @@ fun ToolsScreen(
         }
         item {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                StudioGridTile(
-                    StudioTileItem(Icons.Rounded.Description, "Word Studio", "Edit .docx w/ tables & PDF export", "NEW", onOpenNewWordDoc),
+                FlagshipGraphicTile(
+                    title = "Word Studio",
+                    subtitle = "Edit .docx w/ tables & PDF export",
+                    badge = "PRO",
+                    graphic = { WordStudioMiniGraphic() },
+                    onClick = onOpenNewWordDoc,
                     modifier = Modifier.weight(1f),
                 )
-                StudioGridTile(
-                    StudioTileItem(Icons.Rounded.SwapHoriz, "Convert Hub", "PDF ↔ Word ↔ Image ↔ MD/CSV", "ALL-IN-1", onOpenConvertHub),
+                FlagshipGraphicTile(
+                    title = "Convert Hub",
+                    subtitle = "PDF ↔ Word ↔ Image ↔ MD/CSV",
+                    badge = "ALL-IN-1",
+                    graphic = { ConvertHubMiniGraphic() },
+                    onClick = onOpenConvertHub,
                     modifier = Modifier.weight(1f),
                 )
             }
         }
         item {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                StudioGridTile(
-                    StudioTileItem(Icons.Rounded.Compress, "Compression Lab", "Smart text-preserving PDF & batch ZIP", "PRO", onOpenCompressionLab),
+                FlagshipGraphicTile(
+                    title = "Compression Lab",
+                    subtitle = "Text-safe PDF & batch ZIP",
+                    badge = "SMART",
+                    graphic = { CompressionLabMiniGraphic() },
+                    onClick = onOpenCompressionLab,
                     modifier = Modifier.weight(1f),
                 )
-                StudioGridTile(
-                    StudioTileItem(Icons.Rounded.Badge, "Studio Camera", "ID Card & Passport oval guides (offline)", "GUIDES", onOpenCameraStudio),
+                FlagshipGraphicTile(
+                    title = "Studio Camera",
+                    subtitle = "ID & Passport oval guides",
+                    badge = "OFFLINE",
+                    graphic = { CameraGuideMiniGraphic() },
+                    onClick = onOpenCameraStudio,
                     modifier = Modifier.weight(1f),
                 )
+            }
+        }
+        item {
+            AuraHairlineCard(onClick = { onImportGallery(DocMode.PORTAL_MEDIA) }) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    PassportGridMiniGraphic()
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("4×6\" Passport Photo Sheet", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Text("8 × 35×45 mm photos with cut guides — saves ₹100 at studios.", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                    }
+                }
             }
         }
         items(studios.chunked(2)) { pair -> StudioTileRow(pair) }
@@ -397,6 +433,63 @@ fun ToolsScreen(
         item { Spacer(Modifier.height(2.dp)) }
         item { Text("SIGNATURE", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant) }
         items(signTools.chunked(2)) { pair -> StudioTileRow(pair) }
+    }
+}
+
+@Composable
+private fun FlagshipGraphicTile(
+    title: String,
+    subtitle: String,
+    badge: String,
+    graphic: @Composable () -> Unit,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    AuraHairlineCard(modifier = modifier, onClick = onClick) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(13.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top,
+            ) {
+                graphic()
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = scheme.surfaceContainerHighest,
+                ) {
+                    Text(
+                        text = badge,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = scheme.onSurface,
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                    )
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = scheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 2,
+                    minLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
     }
 }
 

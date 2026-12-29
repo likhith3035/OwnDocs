@@ -357,6 +357,17 @@ fun ConvertHubScreen(
             }
         }
 
+        item {
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                listOf("PDF → DOCX", "DOCX → PDF", "PDF → JPG/WebP", "IMG → DOCX", "MD/CSV → Table").forEach { tag ->
+                    AuraModePill(label = tag, selected = false, onClick = {})
+                }
+            }
+        }
+
         // PDF → Word (.docx)
         item {
             AuraHairlineCard {
