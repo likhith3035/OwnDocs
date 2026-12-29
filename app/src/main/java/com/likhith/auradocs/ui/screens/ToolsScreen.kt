@@ -42,20 +42,27 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Compress
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Draw
+import androidx.compose.material.icons.rounded.EnhancedEncryption
+import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.Merge
-import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -98,6 +105,7 @@ import com.likhith.auradocs.data.VaultRepository
 import com.likhith.auradocs.ui.ThemePreference
 import com.likhith.auradocs.ui.components.AuraHairlineCard
 import com.likhith.auradocs.ui.components.AuraModePill
+import com.likhith.auradocs.ui.components.BrandIcons
 import com.likhith.auradocs.ui.components.CameraGuideMiniGraphic
 import com.likhith.auradocs.ui.components.CompressionLabMiniGraphic
 import com.likhith.auradocs.ui.components.ConvertHubMiniGraphic
@@ -925,46 +933,78 @@ fun SettingsScreen(
     }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 18.dp, bottom = 104.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 16.dp, bottom = 108.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(
+                modifier = Modifier.padding(bottom = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 Text("Settings", style = MaterialTheme.typography.displaySmall, color = scheme.onBackground)
-                PrivacyOfflinePill("Zero Cloud · Zero Ads · Zero Watermarks")
+                PrivacyOfflinePill("Local-First · Zero Cloud · Zero Ads")
             }
         }
+
+        // ── SECURITY & PRIVACY ──
+        item { SettingsSectionHeader("SECURITY & PRIVACY") }
         item {
-            AuraHairlineCard {
+            SettingsGroupCard {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    SettingsIconBadge(Icons.Rounded.Fingerprint, OFFLINE_DOT_GREEN)
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text("Biometric Vault Lock", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
                         Text(
                             if (canUseBiometrics) {
-                                "Require fingerprint, face, or device PIN when opening OwnDocs."
+                                "Require fingerprint, face, or device PIN on open."
                             } else {
-                                "Set up a screen lock in Android Settings to enable Vault Lock."
+                                "Enable a screen lock in Android Settings first."
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = scheme.onSurfaceVariant,
                         )
                     }
-                    Spacer(Modifier.width(10.dp))
                     Switch(
                         checked = vaultLockEnabled,
                         enabled = canUseBiometrics || vaultLockEnabled,
                         onCheckedChange = onToggleVaultLock,
                     )
                 }
+                SettingsRowDivider()
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    SettingsIconBadge(Icons.Rounded.Shield, OFFLINE_DOT_GREEN)
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("Privacy Guarantee", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                        Text(
+                            "All $documentCount document(s) stay inside private device storage with zero cloud uploads, ads, or analytics. Network is used by Play Services only for an optional one-time ML Kit model fetch.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = scheme.onSurfaceVariant,
+                        )
+                    }
+                }
             }
         }
+
+        // ── PREFERENCES ──
+        item { SettingsSectionHeader("PREFERENCES") }
         item {
-            AuraHairlineCard {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Appearance", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+            SettingsGroupCard {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        SettingsIconBadge(Icons.Rounded.Palette, scheme.onSurface)
+                        Text("Appearance", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         ThemePreference.entries.forEach { pref ->
                             AuraModePill(
@@ -975,12 +1015,23 @@ fun SettingsScreen(
                         }
                     }
                 }
-            }
-        }
-        item {
-            AuraHairlineCard {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("WhatsApp Direct Country Code", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                SettingsRowDivider()
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(WHATSAPP_GREEN.copy(alpha = 0.14f)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            WhatsAppIcon(tint = WHATSAPP_GREEN, modifier = Modifier.size(18.dp))
+                        }
+                        Text("WhatsApp Direct Country Code", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("91" to "+91 IN", "1" to "+1 US", "44" to "+44 UK", "971" to "+971 AE").forEach { (code, label) ->
                             AuraModePill(
@@ -993,13 +1044,17 @@ fun SettingsScreen(
                 }
             }
         }
+
+        // ── STORAGE & BACKUP ──
+        item { SettingsSectionHeader("STORAGE & BACKUP") }
         item {
-            AuraHairlineCard {
+            SettingsGroupCard {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    SettingsIconBadge(Icons.Rounded.Storage, scheme.onSurface)
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text("Local Storage", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
                         Text(
@@ -1011,68 +1066,59 @@ fun SettingsScreen(
                     OutlinedButton(
                         onClick = onClearCache,
                         enabled = cacheSizeBytes > 0L,
-                        shape = RoundedCornerShape(50),
-                    ) { Text("Clear Cache", maxLines = 1) }
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    ) { Text("Clear", maxLines = 1, style = MaterialTheme.typography.labelMedium) }
                 }
-            }
-        }
-        item {
-            AuraHairlineCard {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Encrypted Vault Backup (.aurabackup)", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
-                    Text(
-                        "Export a password-encrypted AES-256 archive of all $documentCount document(s) to move safely between phones.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = scheme.onSurfaceVariant,
-                    )
+                SettingsRowDivider()
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        SettingsIconBadge(Icons.Rounded.EnhancedEncryption, OFFLINE_DOT_GREEN)
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("Encrypted Vault Backup", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                            Text(
+                                "AES-256-GCM .aurabackup archive ($documentCount docs)",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = scheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
                             onClick = { backupPassword = ""; showBackupDialog = true },
-                            shape = RoundedCornerShape(50),
+                            shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.weight(1f),
                         ) { Text("Export Backup", maxLines = 1) }
                         OutlinedButton(
                             onClick = { restorePicker.launch(arrayOf("*/*")) },
-                            shape = RoundedCornerShape(50),
+                            shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.weight(1f),
                         ) { Text("Restore", maxLines = 1) }
                     }
                 }
             }
         }
+
+        // ── LEGAL & ABOUT ──
+        item { SettingsSectionHeader("LEGAL & ABOUT") }
         item {
-            AuraHairlineCard {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Privacy Guarantee", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
-                    Text(
-                        "All $documentCount document(s) stay inside your phone's private storage with zero cloud uploads. " +
-                            "No ads, no analytics, no All-Files-Access. Google Play Services only uses network for a one-time on-device ML Kit scanner/OCR model download.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = scheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
-        item {
-            AuraHairlineCard {
+            SettingsGroupCard {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { showLicensesDialog = true }
-                        .padding(16.dp),
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Icon(
-                        Icons.Rounded.Description,
-                        contentDescription = null,
-                        tint = OFFLINE_DOT_GREEN,
-                        modifier = Modifier.size(22.dp),
-                    )
+                    SettingsIconBadge(Icons.Rounded.Description, scheme.onSurface)
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text("Licenses & Disclaimer", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
                         Text(
-                            "GNU GPL-3.0 · Third-party notices · Trademark disclaimer",
+                            "GNU GPL-3.0 · Third-party notices · Trademarks",
                             style = MaterialTheme.typography.bodySmall,
                             color = scheme.onSurfaceVariant,
                         )
@@ -1083,103 +1129,119 @@ fun SettingsScreen(
                         tint = scheme.onSurfaceVariant,
                     )
                 }
+                SettingsRowDivider()
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    SettingsIconBadge(Icons.Rounded.Info, scheme.onSurfaceVariant)
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("Version", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
+                        Text(
+                            "OwnDocs v1.0.0 · Pure-Kotlin Engine · 0 KB Cloud",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = scheme.onSurfaceVariant,
+                        )
+                    }
+                }
             }
         }
+
+        // ── DEVELOPER & PORTFOLIO ──
+        item { SettingsSectionHeader("DEVELOPER & PORTFOLIO") }
         item {
             val uriHandler = LocalUriHandler.current
-            AuraHairlineCard {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            SettingsGroupCard {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Image(
                             painter = painterResource(id = R.drawable.ic_splash_logo),
                             contentDescription = "OwnDocs",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)),
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.size(46.dp),
                         )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("OwnDocs v1.0.0", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = scheme.onSurface)
-                            Text("Created from scratch by Kami Likhith", style = MaterialTheme.typography.bodySmall, color = OFFLINE_DOT_GREEN, fontWeight = FontWeight.SemiBold)
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("Kami Likhith", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = scheme.onSurface)
+                            Text("Creator · @likhith3035 · Built from scratch", style = MaterialTheme.typography.bodySmall, color = OFFLINE_DOT_GREEN, fontWeight = FontWeight.Medium)
                         }
                     }
                     Text(
-                        "100% original Android app engineered from the ground up in Kotlin + Jetpack Compose — zero clones, zero templates, zero ads, zero watermarks.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = scheme.onSurfaceVariant,
-                    )
-                    Text(
-                        "Stack: Pure-Kotlin OOXML (.docx) engine, CameraX Studio, Google ML Kit Document Scanner & OCR, PDFBox-Android (Apache 2.0), BiometricPrompt, AES-256-GCM Backup.",
+                        "100% original Kotlin + Jetpack Compose app engineered from the ground up — custom OOXML (.docx) engine, CameraX Studio, PDFBox-Android, and AES-256 Vault.",
                         style = MaterialTheme.typography.bodySmall,
                         color = scheme.onSurfaceVariant,
                     )
                     Button(
                         onClick = { uriHandler.openUri("https://devlikhith.vercel.app/") },
-                        shape = RoundedCornerShape(50),
+                        shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text("Explore Portfolio · devlikhith.vercel.app", maxLines = 1, fontWeight = FontWeight.Bold)
+                        Icon(Icons.Rounded.Language, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("devlikhith.vercel.app", maxLines = 1, fontWeight = FontWeight.Bold)
                     }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(
+                        SettingsSocialButton(
+                            icon = BrandIcons.GitHub,
+                            label = "GitHub",
                             onClick = { uriHandler.openUri("https://github.com/likhith3035") },
-                            shape = RoundedCornerShape(50),
                             modifier = Modifier.weight(1f),
-                        ) { Text("GitHub", maxLines = 1) }
-                        OutlinedButton(
+                        )
+                        SettingsSocialButton(
+                            icon = BrandIcons.LinkedIn,
+                            label = "LinkedIn",
                             onClick = { uriHandler.openUri("https://linkedin.com/in/likhith-kami") },
-                            shape = RoundedCornerShape(50),
                             modifier = Modifier.weight(1f),
-                        ) { Text("LinkedIn", maxLines = 1) }
-                        OutlinedButton(
+                        )
+                        SettingsSocialButton(
+                            icon = BrandIcons.Instagram,
+                            label = "Instagram",
                             onClick = { uriHandler.openUri("https://www.instagram.com/lucky__likhith") },
-                            shape = RoundedCornerShape(50),
                             modifier = Modifier.weight(1f),
-                        ) { Text("Instagram", maxLines = 1) }
+                        )
                     }
                 }
             }
         }
+
+        // ── MORE APPS ──
+        item { SettingsSectionHeader("MORE BY KAMI LIKHITH") }
         item {
             val uriHandler = LocalUriHandler.current
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(14.dp),
                 color = scheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, OFFLINE_DOT_GREEN.copy(alpha = 0.35f)),
+                border = BorderStroke(0.75.dp, scheme.outline.copy(alpha = 0.28f)),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(
-                            Brush.linearGradient(
+                            Brush.horizontalGradient(
                                 colors = listOf(
-                                    Color(0xFF0E2118).copy(alpha = 0.72f),
-                                    scheme.surfaceContainerLow,
+                                    Color(0xFF0EA5E9).copy(alpha = 0.08f),
+                                    Color(0xFF8B5CF6).copy(alpha = 0.08f),
                                 ),
                             ),
                         )
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = OFFLINE_DOT_GREEN.copy(alpha = 0.16f),
-                            border = BorderStroke(0.8.dp, OFFLINE_DOT_GREEN.copy(alpha = 0.45f)),
-                            modifier = Modifier.size(44.dp),
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    Icons.Rounded.MusicNote,
-                                    contentDescription = "AuraMusic",
-                                    tint = OFFLINE_DOT_GREEN,
-                                    modifier = Modifier.size(24.dp),
-                                )
-                            }
-                        }
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_auramusic_logo),
+                            contentDescription = "AuraMusic",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.size(48.dp),
+                        )
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1191,45 +1253,116 @@ fun SettingsScreen(
                                     color = scheme.onSurface,
                                 )
                                 Surface(
-                                    shape = RoundedCornerShape(50),
-                                    color = OFFLINE_DOT_GREEN.copy(alpha = 0.16f),
+                                    shape = RoundedCornerShape(4.dp),
+                                    color = Color(0xFF38BDF8).copy(alpha = 0.14f),
                                 ) {
                                     Text(
                                         "FREE · NO ADS",
                                         style = MaterialTheme.typography.labelSmall,
                                         fontSize = 9.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = OFFLINE_DOT_GREEN,
-                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                                        color = Color(0xFF38BDF8),
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                     )
                                 }
                             }
                             Text(
-                                "More apps by Kami Likhith",
+                                "Android, Windows & Linux · Synced lyrics & offline downloads",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = scheme.onSurfaceVariant,
+                                maxLines = 2,
                             )
                         }
                     }
-                    Text(
-                        "Ad-free music player for Android, Windows & Linux with synced lyrics, offline downloads, and seasonal OLED UI.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = scheme.onSurfaceVariant,
-                    )
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
                             onClick = { uriHandler.openUri("https://auramusic-web-psi.vercel.app/") },
-                            shape = RoundedCornerShape(50),
-                            modifier = Modifier.weight(1.2f),
-                        ) { Text("Get AuraMusic", maxLines = 1, fontWeight = FontWeight.Bold) }
-                        OutlinedButton(
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.weight(1.15f),
+                        ) {
+                            Icon(Icons.Rounded.Language, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Get AuraMusic", maxLines = 1, fontWeight = FontWeight.Bold)
+                        }
+                        SettingsSocialButton(
+                            icon = BrandIcons.GitHub,
+                            label = "GitHub",
                             onClick = { uriHandler.openUri("https://github.com/likhith3035/Auramusic") },
-                            shape = RoundedCornerShape(50),
-                            modifier = Modifier.weight(0.8f),
-                        ) { Text("GitHub", maxLines = 1) }
+                            modifier = Modifier.weight(0.85f),
+                        )
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SettingsSectionHeader(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = 0.9.sp,
+        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+        modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 2.dp),
+    )
+}
+
+@Composable
+private fun SettingsGroupCard(content: @Composable () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = scheme.surfaceContainerLow,
+        border = BorderStroke(0.75.dp, scheme.outline.copy(alpha = 0.28f)),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            content()
+        }
+    }
+}
+
+@Composable
+private fun SettingsRowDivider() {
+    HorizontalDivider(
+        thickness = 0.6.dp,
+        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
+        modifier = Modifier.padding(horizontal = 14.dp),
+    )
+}
+
+@Composable
+private fun SettingsIconBadge(icon: ImageVector, tint: Color) {
+    Box(
+        modifier = Modifier
+            .size(34.dp)
+            .clip(RoundedCornerShape(9.dp))
+            .background(tint.copy(alpha = 0.12f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+    }
+}
+
+@Composable
+private fun SettingsSocialButton(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    OutlinedButton(
+        onClick = onClick,
+        shape = RoundedCornerShape(10.dp),
+        border = BorderStroke(0.75.dp, scheme.outline.copy(alpha = 0.35f)),
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+        modifier = modifier,
+    ) {
+        Icon(icon, contentDescription = label, tint = scheme.onSurface, modifier = Modifier.size(15.dp))
+        Spacer(Modifier.width(5.dp))
+        Text(label, maxLines = 1, style = MaterialTheme.typography.labelMedium, color = scheme.onSurface)
     }
 }
