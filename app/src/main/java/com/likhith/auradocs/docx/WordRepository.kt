@@ -3,6 +3,8 @@ package com.likhith.auradocs.docx
 import android.content.Context
 import android.net.Uri
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -16,6 +18,7 @@ import java.util.UUID
 class WordRepository(private val context: Context) {
     private val json = Json { prettyPrint = true; ignoreUnknownKeys = true }
     private val vaultDir: File = File(context.filesDir, "vault").apply { mkdirs() }
+    private val saveMutex = Mutex()
     val mediaDir: File = File(vaultDir, "word_media").apply { mkdirs() }
     private val indexFile: File = File(vaultDir, "word_docs.json")
 
@@ -28,11 +31,18 @@ class WordRepository(private val context: Context) {
     }
 
     suspend fun saveWordDocuments(docs: List<WordDocument>) = withContext(Dispatchers.IO) {
-        val tmp = File(vaultDir, "word_docs.json.tmp")
-        tmp.writeText(json.encodeToString(docs))
-        if (!tmp.renameTo(indexFile)) {
-            indexFile.writeText(tmp.readText())
-            tmp.delete()
+        saveMutex.withLock {
+            vaultDir.mkdirs()
+            val encoded = json.encodeToString(docs)
+            val tmp = File(vaultDir, "word_docs_${System.nanoTime()}.tmp")
+            try {
+                tmp.writeText(encoded)
+                if (!tmp.renameTo(indexFile)) {
+                    indexFile.writeText(encoded)
+                }
+            } finally {
+                if (tmp.exists()) runCatching { tmp.delete() }
+            }
         }
     }
 

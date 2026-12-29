@@ -175,13 +175,16 @@ fun VaultScreen(
         }
 
         // Compact Vault Stats Strip
-        if (state.documents.isNotEmpty()) {
+        if (state.documents.isNotEmpty() || state.wordDocuments.isNotEmpty()) {
             item {
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    AuraStatBadge(value = "${state.documents.size}", label = if (state.documents.size == 1) "Doc" else "Docs")
+                    AuraStatBadge(value = "${state.documents.size}", label = if (state.documents.size == 1) "Scan" else "Scans")
+                    if (state.wordDocuments.isNotEmpty()) {
+                        AuraStatBadge(value = "${state.wordDocuments.size}", label = "Word")
+                    }
                     AuraStatBadge(value = "$totalPages", label = if (totalPages == 1) "Page" else "Pages")
                     if (lockedCount > 0) {
                         AuraStatBadge(value = "$lockedCount", label = "Locked")

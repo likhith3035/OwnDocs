@@ -12,6 +12,8 @@ import androidx.core.content.FileProvider
 import com.likhith.auradocs.engine.FallbackQuadDetector
 import com.likhith.auradocs.pipeline.ImageFilters
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -27,6 +29,7 @@ class VaultRepository(private val context: Context) {
 
     private val json = Json { prettyPrint = true; ignoreUnknownKeys = true }
     private val vaultDir: File = File(context.filesDir, "vault").apply { mkdirs() }
+    private val saveMutex = Mutex()
     private val pagesDir: File = File(vaultDir, "pages").apply { mkdirs() }
     private val signaturesDir: File = File(vaultDir, "signatures").apply { mkdirs() }
     private val exportsDir: File = File(context.cacheDir, "exports").apply { mkdirs() }
@@ -41,11 +44,18 @@ class VaultRepository(private val context: Context) {
     }
 
     suspend fun saveDocuments(docs: List<AuraDocument>) = withContext(Dispatchers.IO) {
-        val tmp = File(vaultDir, "documents.json.tmp")
-        tmp.writeText(json.encodeToString(docs))
-        if (!tmp.renameTo(indexFile)) {
-            indexFile.writeText(tmp.readText())
-            tmp.delete()
+        saveMutex.withLock {
+            vaultDir.mkdirs()
+            val encoded = json.encodeToString(docs)
+            val tmp = File(vaultDir, "documents_${System.nanoTime()}.tmp")
+            try {
+                tmp.writeText(encoded)
+                if (!tmp.renameTo(indexFile)) {
+                    indexFile.writeText(encoded)
+                }
+            } finally {
+                if (tmp.exists()) runCatching { tmp.delete() }
+            }
         }
     }
 

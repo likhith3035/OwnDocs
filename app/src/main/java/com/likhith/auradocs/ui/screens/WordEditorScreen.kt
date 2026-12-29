@@ -170,8 +170,9 @@ fun WordEditorScreen(
         )
     }
 
-    // Auto-save edits inside the private Vault
+    // Debounced auto-save prevents disk thrashing during fast typing or rapid screen switches
     LaunchedEffect(title, headerText, footerText, blocks) {
+        kotlinx.coroutines.delay(450L)
         onSaveDoc(currentDoc)
     }
 
