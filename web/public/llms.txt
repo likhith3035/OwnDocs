@@ -1,0 +1,25 @@
+# OwnDocs
+
+> Official website for **OwnDocs** (also known as **OwnDocs by Likhith**, **OwnDocs by Kami Likhith**, and **OwnDocs by Likki**) — a free, open-source (GPL-3.0), offline-first Android document scanner, exact-KB PDF compressor, pure-Kotlin `.docx` Word editor, and passport photo sheet studio.
+
+## Key Facts
+- **Official Website:** https://owndocsbylikhith.vercel.app/
+- **GitHub Repository:** https://github.com/likhith3035/OwnDocs
+- **Latest Release (APK):** https://github.com/likhith3035/OwnDocs/releases/tag/v1.0.0
+- **Creator:** Kami Likhith (Likhith / Likki, `@likhith3035`) — https://devlikhith.vercel.app/
+- **License:** GNU General Public License v3.0 (GPL-3.0)
+- **Price:** Free (zero ads, zero watermarks, zero document cloud uploads)
+- **Platform:** Android 8.0+ (arm64-v8a `19.98 MB`, armeabi-v7a `16.58 MB`, x86_64 `21.11 MB`, universal `48.93 MB`). Windows and Linux desktop builds are planned next.
+
+## Core Capabilities
+- Hybrid document scanning (Google ML Kit Document Scanner + CameraX Studio with edge guides, ISO 7810 ID card framing, 3x zoom loupe crop, and 2-page book split)
+- Flatbed-style filters (`Magic Pro`, `Certificate`, `Crisp Text`, `Clean B&W`), Before/After split slider, drag-and-drop page reordering, annotations, redaction, watermarks, and signature stamping
+- Offline Passport Photo Studio using bundled ML Kit Selfie Segmentation for instant background removal, Erase/Restore brush, Clarity & Saturation sliders, 2/4/6/8 print sheets (`4x6"` and `A4`), optional Name + Date exam strips, and custom Width x Height (`px` / `cm`) portal resizing
+- Pure-Kotlin offline `.docx` Word Studio (zero Apache POI bloat) with formatting, tables, images/signatures, headers/footers, templates, and export to PDF/MD/HTML/TXT
+- Text-preserving PDF compression (`Extreme`, `Balanced`, `Print HQ`, `Exact KB`, Grayscale Boost), visual 2-column PDF page picker, direct PDF signer, N-Up print savers, and exam portal combo ZIP packs
+- Native English and Telugu (`తెలుగు`) UI with zero-blink switching, bundled static `NotoSansTelugu-Regular.ttf` for Telugu PDF exports, fuzzy/voice Smart Search, and 4 static launcher shortcuts
+- Local Vault security: Biometric lock, AES-256 PDF lock/unlock, encrypted `.aurabackup` archives (PBKDF2 + AES-256-GCM), and WhatsApp Direct (send without saving contacts)
+
+## Related Projects by Kami Likhith
+- **Portfolio:** https://devlikhith.vercel.app/
+- **AuraMusic:** https://auramusic-web-psi.vercel.app/ (https://github.com/likhith3035/Auramusic) — free, ad-free music player for Android, Windows & Linux

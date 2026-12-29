@@ -16,7 +16,7 @@ import {
   TerminalWindow,
   WifiSlash,
 } from '@phosphor-icons/react';
-import { COMPARISON_ROWS, FEATURES, RELEASE_META, type Lang } from './data/site';
+import { COMPARISON_ROWS, FAQ_ITEMS, FEATURES, RELEASE_META, type Lang } from './data/site';
 import { LiveDot } from './components/LiveDot';
 import { PhoneFrame } from './components/PhoneFrame';
 import { ScreenshotShowcase } from './components/ScreenshotShowcase';
@@ -570,6 +570,37 @@ export function App() {
             </div>
           </div>
         </section>
+        {/* FAQ Section — matches FAQPage JSON-LD verbatim */}
+        <section id="faq" className="border-t border-zinc-800/80 py-20">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+              <div className="lg:col-span-4">
+                <p className="font-mono text-xs uppercase tracking-[0.2em] text-emerald-400">
+                  {lang === 'en' ? 'Common Questions' : 'సాధారణ ప్రశ్నలు'}
+                </p>
+                <h2 className="mt-3 text-2xl font-semibold tracking-tight text-zinc-50 md:text-3xl">
+                  {lang === 'en' ? 'Frequently asked.' : 'ఎక్కువగా అడిగే ప్రశ్నలు.'}
+                </h2>
+              </div>
+
+              <div className="divide-y divide-zinc-800/80 border-y border-zinc-800/80 lg:col-span-8">
+                {FAQ_ITEMS.map((item) => (
+                  <details key={item.qEn} className="group py-5">
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-medium text-zinc-100 transition-colors hover:text-emerald-300">
+                      <span>{lang === 'en' ? item.qEn : item.qTe}</span>
+                      <span className="font-mono text-xs text-zinc-500 transition-transform duration-200 group-open:rotate-45">
+                        +
+                      </span>
+                    </summary>
+                    <p className="mt-3 max-w-[66ch] text-sm leading-relaxed text-zinc-400">
+                      {lang === 'en' ? item.aEn : item.aTe}
+                    </p>
+                  </details>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
       </main>
 
       {/* Footer — Developer, AuraMusic & Legal */}
@@ -584,11 +615,11 @@ export function App() {
                   className="h-9 w-9 rounded-lg object-cover"
                 />
                 <div>
-                  <p className="text-sm font-semibold text-zinc-100">OwnDocs</p>
+                  <p className="text-sm font-semibold text-zinc-100">OwnDocs by Kami Likhith</p>
                   <p className="text-xs text-zinc-500">
                     {lang === 'en'
-                      ? `Built from scratch by ${RELEASE_META.developer.name} (${RELEASE_META.developer.handle})`
-                      : `${RELEASE_META.developer.name} (${RELEASE_META.developer.handle}) రూపొందించారు`}
+                      ? `Built from scratch by ${RELEASE_META.developer.name} (Likhith / Likki · ${RELEASE_META.developer.handle})`
+                      : `${RELEASE_META.developer.name} (Likhith / Likki · ${RELEASE_META.developer.handle}) రూపొందించారు`}
                   </p>
                 </div>
               </div>

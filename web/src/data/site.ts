@@ -2,10 +2,10 @@ export type Lang = 'en' | 'te';
 
 export const RELEASE_META = {
   version: '1.0.0',
-  arm64Size: '19.96 MB',
-  armv7Size: '16.57 MB',
-  x86_64Size: '21.10 MB',
-  universalSize: '48.92 MB',
+  arm64Size: '19.98 MB',
+  armv7Size: '16.58 MB',
+  x86_64Size: '21.11 MB',
+  universalSize: '48.93 MB',
   unitTests: '44/44',
   repoUrl: 'https://github.com/likhith3035/OwnDocs',
   releasesUrl: 'https://github.com/likhith3035/OwnDocs/releases',
@@ -296,5 +296,38 @@ export const COMPARISON_ROWS = [
     camscanner: 'Proprietary',
     ilovepdf: 'Proprietary',
     msword: 'Proprietary',
+  },
+];
+
+export const FAQ_ITEMS = [
+  {
+    qEn: 'What is OwnDocs?',
+    qTe: 'OwnDocs అంటే ఏమిటి?',
+    aEn: 'OwnDocs (also known as OwnDocs by Likhith or OwnDocs by Kami Likhith) is a free, open-source (GPL-3.0) offline Android document studio for scanning certificates, compressing PDFs to exact KB, editing real .docx files, making 2/4/6/8 passport photo sheets, and sending files via WhatsApp Direct with zero ads and zero cloud uploads.',
+    aTe: 'OwnDocs అనేది యాడ్స్, వాటర్‌మార్క్‌లు, క్లౌడ్ అప్‌లోడ్‌లు లేకుండా సర్టిఫికెట్ స్కానింగ్, Exact KB PDF కంప్రెషన్, .docx వర్డ్ ఎడిటింగ్, 2/4/6/8 పాస్‌పోర్ట్ ఫోటో షీట్లను ఫోన్‌లోనే చేసే ఉచిత ఓపెన్-సోర్స్ Android యాప్.',
+  },
+  {
+    qEn: 'Who created OwnDocs by Likhith / Likki?',
+    qTe: 'OwnDocs ను ఎవరు రూపొందించారు?',
+    aEn: 'OwnDocs was designed and built from scratch in Kotlin and Jetpack Compose by Kami Likhith (also known as Likhith / Likki, @likhith3035), the developer behind AuraMusic and devlikhith.vercel.app.',
+    aTe: 'AuraMusic మరియు devlikhith.vercel.app రూపొందించిన Kami Likhith (Likhith / Likki, @likhith3035) ఈ యాప్‌ను Kotlin & Jetpack Compose తో మొదటి నుండి రూపొందించారు.',
+  },
+  {
+    qEn: 'Is OwnDocs completely free and offline?',
+    qTe: 'OwnDocs పూర్తిగా ఉచితం & ఆఫ్‌లైన్ లో పనిచేస్తుందా?',
+    aEn: 'Yes. OwnDocs is free with zero ads, zero watermarks, and zero document cloud uploads. All scanning, Word editing, compression, conversion, redaction, passport background removal, and vault encryption happen directly on your phone.',
+    aTe: 'అవును. పూర్తిగా ఉచితం — స్కానింగ్, వర్డ్ ఎడిటింగ్, కంప్రెషన్, కన్వర్షన్, పాస్‌పోర్ట్ బ్యాక్‌గ్రౌండ్ రిమూవల్ మరియు వాల్ట్ ఎన్‌క్రిప్షన్ అన్నీ మీ ఫోన్‌లోనే జరుగుతాయి.',
+  },
+  {
+    qEn: 'Which OwnDocs APK should I download?',
+    qTe: 'ఏ OwnDocs APK డౌన్‌లోడ్ చేయాలి?',
+    aEn: 'Download the arm64-v8a APK (19.98 MB) for almost every Android phone made since 2018. Older 32-bit phones can use armeabi-v7a (16.58 MB), and emulators can use x86_64 (21.11 MB). If unsure, pick the universal APK (48.93 MB).',
+    aTe: '2018 తర్వాత వచ్చిన దాదాపు అన్ని Android ఫోన్లకు arm64-v8a APK (19.98 MB) ఎంచుకోండి. పాత 32-bit ఫోన్లకు armeabi-v7a (16.58 MB), మీకు తెలియకపోతే universal APK (48.93 MB) డౌన్‌లోడ్ చేయండి.',
+  },
+  {
+    qEn: 'Does OwnDocs support Telugu and Desktop?',
+    qTe: 'తెలుగు మరియు డెస్క్‌టాప్ సపోర్ట్ ఉందా?',
+    aEn: 'Yes — OwnDocs includes a full English and Telugu interface with zero-blink switching, Telugu voice search, and a bundled Noto Sans Telugu PDF font. Native Windows and Linux desktop versions are planned next.',
+    aTe: 'అవును — బ్లింక్ లేని పూర్తి తెలుగు ఇంటర్‌ఫేస్, తెలుగు వాయిస్ సెర్చ్, మరియు Noto Sans Telugu PDF ఫాంట్ ఉన్నాయి. Windows & Linux డెస్క్‌టాప్ వెర్షన్లు త్వరలో రాబోతున్నాయి.',
   },
 ];
