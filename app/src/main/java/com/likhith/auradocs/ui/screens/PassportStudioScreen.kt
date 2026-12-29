@@ -1,5 +1,7 @@
 package com.likhith.auradocs.ui.screens
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
@@ -14,6 +16,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,15 +41,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.AutoFixHigh
-import androidx.compose.material.icons.rounded.Brush
 import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.CenterFocusStrong
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material.icons.rounded.PanTool
 import androidx.compose.material.icons.rounded.PhotoLibrary
-import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -64,6 +65,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,8 +76,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -83,6 +87,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.exifinterface.media.ExifInterface
 import com.likhith.auradocs.pipeline.PassportBackgroundEngine
 import com.likhith.auradocs.pipeline.PassportBgPreset
@@ -100,26 +106,27 @@ import com.likhith.auradocs.ui.components.PAGE_GUTTER
 import com.likhith.auradocs.ui.components.WHATSAPP_GREEN
 import com.likhith.auradocs.ui.components.WhatsAppIcon
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.roundToInt
 
 private enum class PassportTouchMode(val label: String) {
-    PAN("Move / Frame"),
+    PAN("Move / Pinch"),
     ERASE("Erase BG"),
     RESTORE("Restore"),
 }
 
 /**
  * **Offline Passport Photo Studio** — Beats Photoshop & online portals on your phone:
- * - Take a **selfie** or pick **any normal photo** from Gallery (or current scan)
- * - **Hybrid BG Removal:** bundled ML Kit Selfie Segmentation (100% offline immediately) +
+ * - **Full-res Selfie capture** (runtime `CAMERA` permission + `FileProvider` `TakePicture`, zero crash!)
+ * - **Hybrid BG Removal:** bundled ML Kit Selfie Segmentation (`1280px` offline neural mask) +
  *   pure-Kotlin corner-matte fallback + hair-edge color-spill cleanup
- * - **Manual Touch-Up Brush (`Erase BG` / `Restore`)** + **Face Brightness Lift**
- * - **Plain Studio Backgrounds:** White, Off-White, Sky Blue, Studio Blue, Royal Blue, Cream
- * - **Generate `2`, `4`, `6`, or `8` copies** on **4×6" Photo Paper** or **A4** with cut guides
- * - Export **Sheet PDF**, **Sheet JPG (300 DPI)**, **Single ≤50 KB / ≤200 KB**, or **WhatsApp Direct**
+ * - **GPU-accelerated 120 Hz pinch-to-zoom & smooth drag** (never restarts `pointerInput` mid-gesture!)
+ * - **Faithful Clarity / Unsharp Mask** + **Face Brightness Lift** + **honest Blur warning**
+ * - **Manual Touch-Up Brush (`Erase BG` / `Restore`)** + plain White / Sky Blue / Studio Blue backgrounds
+ * - **Generate `2`, `4`, `6`, or `8` copies** on **4×6"** or **A4** with dashed cut guides
  */
 @Composable
 fun PassportStudioScreen(
@@ -139,6 +146,9 @@ fun PassportStudioScreen(
     var editableMask by remember { mutableStateOf<FloatArray?>(null) }
     var maskRevision by remember { mutableIntStateOf(0) }
     var segmenting by remember { mutableStateOf(false) }
+    var isBlurry by remember { mutableStateOf(false) }
+    var cameraNotice by remember { mutableStateOf<String?>(null) }
+    var pendingCaptureFile by remember { mutableStateOf<File?>(null) }
 
     var activeTab by remember { mutableIntStateOf(0) } // 0 = Edit & BG, 1 = Print Sheet (2/4/6/8)
     var bgPreset by remember { mutableStateOf(PassportBgPreset.WHITE) }
@@ -146,19 +156,32 @@ fun PassportStudioScreen(
     var paper by remember { mutableStateOf(PassportPaper.PHOTO_4X6) }
     var copyCount by remember { mutableIntStateOf(8) }
     var brightness by remember { mutableFloatStateOf(0f) }
+    var clarity by remember { mutableFloatStateOf(0.28f) } // Gentle faithful default clarity boost
     var zoom by remember { mutableFloatStateOf(1.0f) }
     var panX by remember { mutableFloatStateOf(0f) }
     var panY by remember { mutableFloatStateOf(0f) }
     var showGuide by remember { mutableStateOf(true) }
     var touchMode by remember { mutableStateOf(PassportTouchMode.PAN) }
     var brushSize by remember { mutableFloatStateOf(0.055f) }
+    var brushCursor by remember { mutableStateOf<Offset?>(null) }
+    var frameBoxSize by remember { mutableStateOf(IntSize(1, 1)) }
+
+    // Keep latest values readable inside long-lived pointerInput without restarting gestures!
+    val latestZoom by rememberUpdatedState(zoom)
+    val latestPanX by rememberUpdatedState(panX)
+    val latestPanY by rememberUpdatedState(panY)
+    val latestBrushSize by rememberUpdatedState(brushSize)
+    val latestMask by rememberUpdatedState(editableMask)
 
     fun processBitmap(bmp: Bitmap) {
         sourceBitmap = bmp
+        cameraNotice = null
         segmenting = true
         zoom = 1.0f; panX = 0f; panY = 0f
         scope.launch {
+            val blurryCheck = withContext(Dispatchers.Default) { PassportBackgroundEngine.isLikelyBlurry(bmp) }
             val result = PassportBackgroundEngine.computeCutout(bmp)
+            isBlurry = blurryCheck
             cutout = result
             editableMask = result.cloneMask()
             maskRevision++
@@ -185,26 +208,72 @@ fun PassportStudioScreen(
         }
     }
 
-    val selfiePreviewLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.TakePicturePreview(),
-    ) { bmp: Bitmap? ->
-        if (bmp != null) processBitmap(bmp)
+    // Full-resolution camera capture into cacheDir/exports (matches res/xml/file_paths.xml!)
+    val takePictureLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.TakePicture(),
+    ) { success: Boolean ->
+        val file = pendingCaptureFile
+        if (success && file != null && file.exists()) {
+            scope.launch {
+                val loaded = withContext(Dispatchers.IO) { decodeWithExif(file) }
+                if (loaded != null) processBitmap(loaded)
+                else cameraNotice = "Could not decode captured photo. Please try again."
+            }
+        }
     }
 
-    // Recompute composited portrait whenever mask, BG color, or brightness changes
+    fun launchFullResCamera() {
+        runCatching {
+            val exportDir = File(context.cacheDir, "exports").apply { mkdirs() }
+            val outFile = File(exportDir, "passport_capture_${System.currentTimeMillis()}.jpg")
+            pendingCaptureFile = outFile
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", outFile)
+            takePictureLauncher.launch(uri)
+        }.onFailure { err ->
+            cameraNotice = "Camera unavailable: ${err.message ?: "unknown error"}"
+        }
+    }
+
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted: Boolean ->
+        if (granted) {
+            launchFullResCamera()
+        } else {
+            cameraNotice = "Camera permission is required to take a selfie. You can also pick from Gallery."
+        }
+    }
+
+    fun requestAndLaunchSelfie() {
+        cameraNotice = null
+        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+            PackageManager.PERMISSION_GRANTED
+        if (granted) launchFullResCamera()
+        else cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+    }
+
+    // Recompute composited portrait cleanly on background thread (debounced for silky sliders!)
     var composited by remember { mutableStateOf<Bitmap?>(null) }
-    LaunchedEffect(cutout, maskRevision, bgPreset, brightness) {
+    LaunchedEffect(cutout, maskRevision, bgPreset, brightness, clarity) {
         val c = cutout
         val m = editableMask
         if (c != null && m != null) {
+            if (maskRevision > 0) delay(28L)
             composited = withContext(Dispatchers.Default) {
-                PassportBackgroundEngine.compositeCutout(c, m, bgPreset, brightness)
+                PassportBackgroundEngine.compositeCutout(
+                    cutout = c,
+                    mask = m,
+                    bgPreset = bgPreset,
+                    brightness = brightness,
+                    clarity = clarity,
+                )
             }
         } else {
             composited = sourceBitmap
         }
     }
 
+    val compositedImageBitmap = remember(composited) { composited?.asImageBitmap() }
     val sheetPlan = remember(copyCount, photoSize, paper) {
         PassportSheetLayout.computePlan(copyCount, photoSize, paper)
     }
@@ -235,9 +304,9 @@ fun PassportStudioScreen(
                 Text(
                     when {
                         segmenting -> "Removing background offline..."
-                        cutout?.usedMlKit == true -> "Hybrid AI Cutout · Ready (${photoSize.label})"
+                        cutout?.usedMlKit == true -> "Hybrid AI Cutout · ${photoSize.label} · 1280px"
                         cutout != null -> "Color Matte Fallback · Use brush to refine"
-                        else -> "Selfie or photo → 2, 4, 6 or 8 copies"
+                        else -> "Full-res selfie or photo → 2, 4, 6 or 8 copies"
                     },
                     style = MaterialTheme.typography.labelSmall,
                     color = if (cutout?.usedMlKit == true) OFFLINE_DOT_GREEN else scheme.onSurfaceVariant,
@@ -253,7 +322,6 @@ fun PassportStudioScreen(
         }
 
         if (sourceBitmap == null) {
-            // Clean empty state with Selfie & Gallery launchers
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -279,14 +347,22 @@ fun PassportStudioScreen(
                         }
                         Text("Offline Passport & ID Studio", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                         Text(
-                            "Take a selfie or pick any normal photo — remove the background offline, switch to plain White / Blue, and build 2, 4, 6, or 8 print-ready copies.",
+                            "Take a full-res selfie or pick any normal photo — remove the background offline, switch to plain White / Blue, boost clarity, and print 2, 4, 6, or 8 copies.",
                             style = MaterialTheme.typography.bodySmall,
                             color = scheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
                         )
+                        if (cameraNotice != null) {
+                            Text(
+                                cameraNotice!!,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color(0xFFF59E0B),
+                                textAlign = TextAlign.Center,
+                            )
+                        }
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                             Button(
-                                onClick = { selfiePreviewLauncher.launch(null) },
+                                onClick = { requestAndLaunchSelfie() },
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                             ) {
@@ -305,7 +381,7 @@ fun PassportStudioScreen(
                             }
                         }
                         Text(
-                            "Pure White · Sky Blue · Studio Blue · India 35×45 mm · US 2×2\" · Stamp · ≤50 KB",
+                            "White · Sky Blue · Studio Blue · India 35×45 mm · US 2×2\" · Stamp · ≤50 KB",
                             style = MaterialTheme.typography.labelSmall,
                             color = scheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
@@ -324,7 +400,7 @@ fun PassportStudioScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             AuraModePill(
-                label = "1. BG & Frame",
+                label = "1. BG & Retouch",
                 selected = activeTab == 0,
                 onClick = { activeTab = 0 },
                 modifier = Modifier.weight(1f),
@@ -337,6 +413,28 @@ fun PassportStudioScreen(
             )
         }
 
+        if (isBlurry && !segmenting) {
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = Color(0xFFF59E0B).copy(alpha = 0.14f),
+                border = BorderStroke(0.6.dp, Color(0xFFF59E0B).copy(alpha = 0.45f)),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = PAGE_GUTTER, vertical = 2.dp),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(Icons.Rounded.WarningAmber, contentDescription = null, tint = Color(0xFFF59E0B), modifier = Modifier.size(15.dp))
+                    Text(
+                        "Photo looks slightly soft — boost Clarity or retake in brighter light.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = scheme.onSurface,
+                    )
+                }
+            }
+        }
+
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -346,46 +444,59 @@ fun PassportStudioScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (activeTab == 0) {
-                // Live Passport Frame Preview
+                // Buttery 120Hz GPU-accelerated Live Passport Preview
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(320.dp)
+                        .height(324.dp)
                         .clip(RoundedCornerShape(16.dp))
                         .background(scheme.surfaceContainerLow)
                         .border(0.8.dp, scheme.outline.copy(alpha = 0.28f), RoundedCornerShape(16.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
                     val aspect = photoSize.widthMm / photoSize.heightMm
-                    val comp = composited
                     Box(
                         modifier = Modifier
                             .padding(14.dp)
-                            .height(292.dp)
+                            .height(296.dp)
                             .aspectRatio(aspect)
                             .clip(RoundedCornerShape(6.dp))
                             .background(Color(bgPreset.colorArgb ?: android.graphics.Color.WHITE))
                             .border(1.dp, Color.White.copy(alpha = 0.5f), RoundedCornerShape(6.dp))
-                            .pointerInput(touchMode, cutout, zoom, panX, panY, brushSize) {
-                                detectDragGestures { change, drag ->
-                                    change.consume()
-                                    if (touchMode == PassportTouchMode.PAN) {
-                                        panX = (panX + drag.x / size.width.toFloat()).coerceIn(-0.6f, 0.6f)
-                                        panY = (panY + drag.y / size.height.toFloat()).coerceIn(-0.6f, 0.6f)
-                                    } else {
-                                        val c = cutout
-                                        val m = editableMask
-                                        if (c != null && m != null) {
-                                            // Map preview pixel back to source bitmap normalized coordinates
+                            .onSizeChanged { frameBoxSize = it }
+                            // IMPORTANT: Never key pointerInput on zoom/pan/brushSize — keeps dragging 100% lag-free!
+                            .pointerInput(touchMode, cutout) {
+                                if (touchMode == PassportTouchMode.PAN) {
+                                    detectTransformGestures { _, pan, gestureZoom, _ ->
+                                        val nextZoom = (latestZoom * gestureZoom).coerceIn(0.8f, 3.0f)
+                                        zoom = nextZoom
+                                        val w = size.width.toFloat().coerceAtLeast(1f)
+                                        val h = size.height.toFloat().coerceAtLeast(1f)
+                                        panX = (latestPanX + pan.x / w).coerceIn(-0.75f, 0.75f)
+                                        panY = (latestPanY + pan.y / h).coerceIn(-0.75f, 0.75f)
+                                    }
+                                } else {
+                                    detectDragGestures(
+                                        onDragStart = { pos -> brushCursor = pos },
+                                        onDragEnd = { brushCursor = null },
+                                        onDragCancel = { brushCursor = null },
+                                        onDrag = { change, _ ->
+                                            change.consume()
+                                            brushCursor = change.position
+                                            val c = cutout ?: return@detectDragGestures
+                                            val m = latestMask ?: return@detectDragGestures
+                                            val z = latestZoom
+                                            val px = latestPanX
+                                            val py = latestPanY
                                             val baseScale = maxOf(
                                                 size.width.toFloat() / c.width,
                                                 size.height.toFloat() / c.height,
                                             )
-                                            val totalScale = baseScale * zoom
+                                            val totalScale = baseScale * z
                                             val drawW = c.width * totalScale
                                             val drawH = c.height * totalScale
-                                            val left = (size.width - drawW) / 2f + panX * size.width
-                                            val top = (size.height - drawH) / 2f + panY * size.height
+                                            val left = (size.width - drawW) / 2f + px * size.width
+                                            val top = (size.height - drawH) / 2f + py * size.height
                                             val nx = ((change.position.x - left) / drawW).coerceIn(0f, 1f)
                                             val ny = ((change.position.y - top) / drawH).coerceIn(0f, 1f)
                                             PassportBackgroundEngine.paintMaskStroke(
@@ -394,35 +505,37 @@ fun PassportStudioScreen(
                                                 height = c.height,
                                                 normX = nx,
                                                 normY = ny,
-                                                radiusFrac = brushSize / zoom.coerceAtLeast(1f),
+                                                radiusFrac = latestBrushSize / z.coerceAtLeast(1f),
                                                 erase = touchMode == PassportTouchMode.ERASE,
                                             )
                                             maskRevision++
-                                        }
-                                    }
+                                        },
+                                    )
                                 }
                             },
                     ) {
-                        if (comp != null) {
-                            val imgBmp = remember(comp) { comp.asImageBitmap() }
+                        if (compositedImageBitmap != null) {
+                            Image(
+                                bitmap = compositedImageBitmap,
+                                contentDescription = "Passport preview",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .graphicsLayer {
+                                        scaleX = zoom
+                                        scaleY = zoom
+                                        translationX = panX * frameBoxSize.width
+                                        translationY = panY * frameBoxSize.height
+                                    },
+                            )
+                        }
+                        if (showGuide || brushCursor != null) {
                             Canvas(modifier = Modifier.fillMaxSize()) {
-                                val baseScale = maxOf(size.width / imgBmp.width, size.height / imgBmp.height)
-                                val totalScale = baseScale * zoom
-                                val drawW = imgBmp.width * totalScale
-                                val drawH = imgBmp.height * totalScale
-                                val left = (size.width - drawW) / 2f + panX * size.width
-                                val top = (size.height - drawH) / 2f + panY * size.height
-                                drawImage(
-                                    image = imgBmp,
-                                    dstOffset = IntOffset(left.roundToInt(), top.roundToInt()),
-                                    dstSize = IntSize(drawW.roundToInt(), drawH.roundToInt()),
-                                )
                                 if (showGuide) {
                                     val dash = Stroke(
                                         width = 1.5.dp.toPx(),
                                         pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 7f)),
                                     )
-                                    // Official head oval + eye line
                                     drawOval(
                                         color = OFFLINE_DOT_GREEN.copy(alpha = 0.85f),
                                         topLeft = Offset(size.width * 0.22f, size.height * 0.13f),
@@ -437,6 +550,15 @@ fun PassportStudioScreen(
                                         pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f)),
                                     )
                                 }
+                                brushCursor?.let { pos ->
+                                    val r = (brushSize * minOf(size.width, size.height)).coerceAtLeast(10f)
+                                    drawCircle(
+                                        color = if (touchMode == PassportTouchMode.ERASE) Color(0xFFEF4444) else OFFLINE_DOT_GREEN,
+                                        radius = r,
+                                        center = pos,
+                                        style = Stroke(width = 2.dp.toPx()),
+                                    )
+                                }
                             }
                         }
                         if (segmenting) {
@@ -448,7 +570,7 @@ fun PassportStudioScreen(
                             }
                         }
                     }
-                    // Guide toggle chip
+
                     Surface(
                         shape = RoundedCornerShape(50),
                         color = scheme.background.copy(alpha = 0.85f),
@@ -525,9 +647,9 @@ fun PassportStudioScreen(
                     }
                 }
 
-                // Touch Mode (Move/Frame vs Erase BG vs Restore) + Zoom & Brightness
+                // Touch Mode + Zoom / Light / Clarity (faithful offline sharpening!)
                 AuraHairlineCard {
-                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                             PassportTouchMode.entries.forEach { mode ->
                                 AuraModePill(
@@ -541,7 +663,7 @@ fun PassportStudioScreen(
                         if (touchMode == PassportTouchMode.PAN) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text("Zoom", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, modifier = Modifier.width(52.dp))
-                                Slider(value = zoom, onValueChange = { zoom = it }, valueRange = 0.8f..2.6f, modifier = Modifier.weight(1f))
+                                Slider(value = zoom, onValueChange = { zoom = it }, valueRange = 0.8f..3.0f, modifier = Modifier.weight(1f))
                                 IconButton(onClick = { zoom = 1f; panX = 0f; panY = 0f }, modifier = Modifier.size(30.dp)) {
                                     Icon(Icons.Rounded.RestartAlt, contentDescription = "Reset frame", modifier = Modifier.size(18.dp))
                                 }
@@ -549,6 +671,17 @@ fun PassportStudioScreen(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text("Light", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, modifier = Modifier.width(52.dp))
                                 Slider(value = brightness, onValueChange = { brightness = it }, valueRange = -30f..45f, modifier = Modifier.weight(1f))
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("Clarity", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, modifier = Modifier.width(52.dp))
+                                Slider(value = clarity, onValueChange = { clarity = it }, valueRange = 0f..1f, modifier = Modifier.weight(1f))
+                                Text(
+                                    "${(clarity * 100).roundToInt()}%",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = OFFLINE_DOT_GREEN,
+                                    modifier = Modifier.width(34.dp),
+                                    textAlign = TextAlign.End,
+                                )
                             }
                         } else {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -622,7 +755,6 @@ fun PassportStudioScreen(
                     }
                 }
 
-                // Copy count (2, 4, 6, 8)
                 AuraHairlineCard {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Number of Copies", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
@@ -639,7 +771,6 @@ fun PassportStudioScreen(
                     }
                 }
 
-                // Photo standard size + paper size
                 AuraHairlineCard {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Photo Size & Paper", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)
@@ -666,7 +797,6 @@ fun PassportStudioScreen(
                     }
                 }
 
-                // Single portal-ready Exact-KB photo exports
                 AuraHairlineCard {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Single Portal Upload (Online Forms)", style = MaterialTheme.typography.titleSmall, color = scheme.onSurface)

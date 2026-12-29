@@ -1251,8 +1251,8 @@ fun SettingsScreen(
                         Image(
                             painter = painterResource(id = R.drawable.ic_auramusic_logo),
                             contentDescription = "AuraMusic",
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier.size(48.dp),
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.size(48.dp).clip(CircleShape),
                         )
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Row(

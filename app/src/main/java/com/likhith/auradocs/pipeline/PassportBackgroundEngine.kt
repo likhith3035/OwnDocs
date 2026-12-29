@@ -62,7 +62,7 @@ object PassportBackgroundEngine {
     }
 
     suspend fun computeCutout(input: Bitmap): PassportCutout = withContext(Dispatchers.Default) {
-        val scaled = scaleMaxSide(input, 960)
+        val scaled = scaleMaxSide(input, 1280)
         val mlMask = runCatching {
             val image = InputImage.fromBitmap(scaled, 0)
             val result = segmenter.process(image).await()
@@ -130,53 +130,133 @@ object PassportBackgroundEngine {
 
     /**
      * Composites the portrait onto a plain passport background with **edge-spill cleanup**
-     * (softly neutralizes old room/wall color bleeding around hair) and optional **brightness lift**.
+     * (softly neutralizes old room/wall color bleeding around hair), optional **brightness lift**,
+     * and faithful **noise-thresholded Unsharp Mask clarity** (sharpens eyes/hair/edges without
+     * turning skin grainy or inventing fake facial details).
      */
     fun compositeCutout(
         cutout: PassportCutout,
         mask: FloatArray,
         bgPreset: PassportBgPreset,
         brightness: Float = 0f,
+        clarity: Float = 0f,
     ): Bitmap {
-        val bgColor = bgPreset.colorArgb ?: run {
-            return if (abs(brightness) < 0.5f) cutout.source else applyBrightness(cutout.source, brightness)
-        }
+        val bgColor = bgPreset.colorArgb
         val w = cutout.width
         val h = cutout.height
         val srcPixels = IntArray(w * h)
         cutout.source.getPixels(srcPixels, 0, w, 0, 0, w, h)
-        val outPixels = IntArray(w * h)
-
-        val br = Color.red(bgColor)
-        val bg = Color.green(bgColor)
-        val bb = Color.blue(bgColor)
-        val bShift = brightness.roundToInt()
-
-        for (i in srcPixels.indices) {
-            val p = srcPixels[i]
-            val a = mask[i].coerceIn(0f, 1f)
-            var sr = Color.red(p) + bShift
-            var sg = Color.green(p) + bShift
-            var sb = Color.blue(p) + bShift
-            sr = sr.coerceIn(0, 255)
-            sg = sg.coerceIn(0, 255)
-            sb = sb.coerceIn(0, 255)
-
-            // Edge-spill suppression: desaturate semi-transparent fringe slightly so old wall hue disappears
-            if (a in 0.08f..0.86f) {
-                val lum = (0.299f * sr + 0.587f * sg + 0.114f * sb).roundToInt()
-                val desat = ((0.86f - a) * 0.45f).coerceIn(0f, 0.35f)
-                sr = (sr + (lum - sr) * desat).roundToInt()
-                sg = (sg + (lum - sg) * desat).roundToInt()
-                sb = (sb + (lum - sb) * desat).roundToInt()
+        val basePixels = if (bgColor == null) {
+            if (abs(brightness) < 0.5f) {
+                srcPixels
+            } else {
+                val bShift = brightness.roundToInt()
+                IntArray(w * h) { i ->
+                    val p = srcPixels[i]
+                    Color.rgb(
+                        (Color.red(p) + bShift).coerceIn(0, 255),
+                        (Color.green(p) + bShift).coerceIn(0, 255),
+                        (Color.blue(p) + bShift).coerceIn(0, 255),
+                    )
+                }
             }
+        } else {
+            val br = Color.red(bgColor)
+            val bg = Color.green(bgColor)
+            val bb = Color.blue(bgColor)
+            val bShift = brightness.roundToInt()
+            IntArray(w * h) { i ->
+                val p = srcPixels[i]
+                val a = mask[i].coerceIn(0f, 1f)
+                var sr = (Color.red(p) + bShift).coerceIn(0, 255)
+                var sg = (Color.green(p) + bShift).coerceIn(0, 255)
+                var sb = (Color.blue(p) + bShift).coerceIn(0, 255)
 
-            val r = (sr * a + br * (1f - a)).roundToInt().coerceIn(0, 255)
-            val g = (sg * a + bg * (1f - a)).roundToInt().coerceIn(0, 255)
-            val b = (sb * a + bb * (1f - a)).roundToInt().coerceIn(0, 255)
-            outPixels[i] = Color.rgb(r, g, b)
+                // Edge-spill suppression: desaturate semi-transparent fringe slightly so old wall hue disappears
+                if (a in 0.08f..0.86f) {
+                    val lum = (0.299f * sr + 0.587f * sg + 0.114f * sb).roundToInt()
+                    val desat = ((0.86f - a) * 0.45f).coerceIn(0f, 0.35f)
+                    sr = (sr + (lum - sr) * desat).roundToInt()
+                    sg = (sg + (lum - sg) * desat).roundToInt()
+                    sb = (sb + (lum - sb) * desat).roundToInt()
+                }
+
+                val r = (sr * a + br * (1f - a)).roundToInt().coerceIn(0, 255)
+                val g = (sg * a + bg * (1f - a)).roundToInt().coerceIn(0, 255)
+                val b = (sb * a + bb * (1f - a)).roundToInt().coerceIn(0, 255)
+                Color.rgb(r, g, b)
+            }
         }
-        return Bitmap.createBitmap(outPixels, w, h, Bitmap.Config.ARGB_8888)
+
+        val finalPixels = if (clarity > 0.02f) {
+            applyUnsharpClarity(basePixels, w, h, clarity.coerceIn(0f, 1f))
+        } else {
+            basePixels
+        }
+        return Bitmap.createBitmap(finalPixels, w, h, Bitmap.Config.ARGB_8888)
+    }
+
+    /**
+     * Fast faithful **noise-cored Unsharp Mask** (`clarity` 0f..1f).
+     * Sharpens real edges (eyes, hair, collar, text) while ignoring tiny sensor grain (`|diff| < 6`).
+     */
+    private fun applyUnsharpClarity(src: IntArray, w: Int, h: Int, clarity: Float): IntArray {
+        val out = src.copyOf()
+        val strength = clarity * 1.15f
+        val threshold = 6
+        for (y in 1 until h - 1) {
+            val row = y * w
+            val rowUp = (y - 1) * w
+            val rowDn = (y + 1) * w
+            for (x in 1 until w - 1) {
+                val c = src[row + x]
+                val u = src[rowUp + x]
+                val d = src[rowDn + x]
+                val l = src[row + x - 1]
+                val r = src[row + x + 1]
+
+                val cr = Color.red(c); val cg = Color.green(c); val cb = Color.blue(c)
+                val avgR = (Color.red(u) + Color.red(d) + Color.red(l) + Color.red(r)) / 4
+                val avgG = (Color.green(u) + Color.green(d) + Color.green(l) + Color.green(r)) / 4
+                val avgB = (Color.blue(u) + Color.blue(d) + Color.blue(l) + Color.blue(r)) / 4
+
+                val dr = cr - avgR; val dg = cg - avgG; val db = cb - avgB
+                val nr = if (abs(dr) > threshold) (cr + dr * strength).roundToInt().coerceIn(0, 255) else cr
+                val ng = if (abs(dg) > threshold) (cg + dg * strength).roundToInt().coerceIn(0, 255) else cg
+                val nb = if (abs(db) > threshold) (cb + db * strength).roundToInt().coerceIn(0, 255) else cb
+                out[row + x] = Color.rgb(nr, ng, nb)
+            }
+        }
+        return out
+    }
+
+    /** Estimates sharpness via Laplacian variance on a small preview; flags genuinely blurry shots. */
+    fun isLikelyBlurry(bmp: Bitmap): Boolean {
+        val tiny = scaleMaxSide(bmp, 320)
+        val w = tiny.width; val h = tiny.height
+        if (w < 8 || h < 8) return false
+        val px = IntArray(w * h)
+        tiny.getPixels(px, 0, w, 0, 0, w, h)
+        var sum = 0.0
+        var sumSq = 0.0
+        var count = 0
+        for (y in 1 until h - 1) {
+            for (x in 1 until w - 1) {
+                fun luma(idx: Int): Double {
+                    val c = px[idx]
+                    return 0.299 * Color.red(c) + 0.587 * Color.green(c) + 0.114 * Color.blue(c)
+                }
+                val lap = 4.0 * luma(y * w + x) -
+                    luma((y - 1) * w + x) - luma((y + 1) * w + x) -
+                    luma(y * w + x - 1) - luma(y * w + x + 1)
+                sum += lap
+                sumSq += lap * lap
+                count++
+            }
+        }
+        val mean = sum / count.coerceAtLeast(1)
+        val variance = (sumSq / count.coerceAtLeast(1)) - (mean * mean)
+        return variance < 90.0
     }
 
     /** Renders the framed single passport portrait with exact zoom/pan inside the official aspect ratio. */
