@@ -141,8 +141,10 @@ $env:JAVA_HOME = "D:\jdks\jbr-21"
 
 **OwnDocs** was designed, architected, and built **from scratch** by **Kami Likhith** (`@likhith3035`).
 
+- **Portfolio:** [devlikhith.vercel.app](https://devlikhith.vercel.app/)
 - **GitHub:** [github.com/likhith3035](https://github.com/likhith3035)
 - **LinkedIn:** [linkedin.com/in/likhith-kami](https://linkedin.com/in/likhith-kami)
 - **Instagram:** [@lucky__likhith](https://www.instagram.com/lucky__likhith)
+- **More Apps:** **[AuraMusic](https://auramusic-web-psi.vercel.app/)** ([GitHub](https://github.com/likhith3035/Auramusic)) — free, ad-free music player for Android, Windows & Linux with synced lyrics and offline downloads.
 
 *Built with Kotlin, Jetpack Compose, CameraX, PDFBox-Android (Apache 2.0), Coil 3, and Google ML Kit.*

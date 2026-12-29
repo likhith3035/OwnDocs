@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,6 +27,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -58,17 +60,23 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import coil3.compose.AsyncImage
 import com.likhith.auradocs.data.AuraDocument
 import com.likhith.auradocs.data.ScanPage
@@ -76,6 +84,7 @@ import com.likhith.auradocs.data.TextStamp
 import com.likhith.auradocs.pipeline.ImageFilters
 import com.likhith.auradocs.ui.components.AuraHairlineCard
 import com.likhith.auradocs.ui.components.AuraModePill
+import com.likhith.auradocs.ui.components.OFFLINE_DOT_GREEN
 import com.likhith.auradocs.ui.components.PAGE_GUTTER
 import java.io.File
 import java.text.SimpleDateFormat
@@ -321,7 +330,15 @@ fun PageReorderScreen(
     onDeletePage: (pageIndex: Int) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val haptics = LocalHapticFeedback.current
+    val gridState = rememberLazyGridState()
     var copySourcePage by remember { mutableStateOf<ScanPage?>(null) }
+    var draggingPageId by remember { mutableStateOf<String?>(null) }
+    var dragStartIndex by remember { mutableIntStateOf(-1) }
+    var dragTargetIndex by remember { mutableIntStateOf(-1) }
+    var dragOffset by remember { mutableStateOf(Offset.Zero) }
+    val currentPages by rememberUpdatedState(doc.pages)
+    val currentOnMovePage by rememberUpdatedState(onMovePage)
 
     copySourcePage?.let { page ->
         AlertDialog(
@@ -374,7 +391,15 @@ fun PageReorderScreen(
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text("Organize Pages", style = MaterialTheme.typography.titleMedium, color = scheme.onBackground)
-                Text("${doc.pages.size} page(s) · Reorder, duplicate, or copy", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                Text(
+                    if (draggingPageId != null && dragTargetIndex >= 0) {
+                        "Drop at position #${dragTargetIndex + 1}"
+                    } else {
+                        "${doc.pages.size} page(s) · Hold & drag to reorder"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (draggingPageId != null) OFFLINE_DOT_GREEN else scheme.onSurfaceVariant,
+                )
             }
             Button(onClick = onClose, shape = RoundedCornerShape(50)) {
                 Text("Done", fontWeight = FontWeight.Bold)
@@ -382,6 +407,7 @@ fun PageReorderScreen(
         }
 
         LazyVerticalGrid(
+            state = gridState,
             columns = GridCells.Fixed(2),
             contentPadding = PaddingValues(horizontal = PAGE_GUTTER, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -389,7 +415,85 @@ fun PageReorderScreen(
             modifier = Modifier.weight(1f),
         ) {
             itemsIndexed(doc.pages, key = { _, p -> p.id }) { idx, page ->
-                AuraHairlineCard {
+                val isDragging = draggingPageId == page.id
+                val isDropTarget = draggingPageId != null && !isDragging && dragTargetIndex == idx
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = scheme.surfaceContainerLow,
+                    border = BorderStroke(
+                        if (isDragging || isDropTarget) 2.dp else 0.8.dp,
+                        if (isDragging || isDropTarget) OFFLINE_DOT_GREEN else scheme.outline.copy(alpha = 0.28f),
+                    ),
+                    shadowElevation = if (isDragging) 12.dp else 0.dp,
+                    modifier = Modifier
+                        .zIndex(if (isDragging) 10f else 0f)
+                        .graphicsLayer {
+                            if (isDragging) {
+                                translationX = dragOffset.x
+                                translationY = dragOffset.y
+                                scaleX = 1.05f
+                                scaleY = 1.05f
+                            } else if (isDropTarget) {
+                                scaleX = 0.96f
+                                scaleY = 0.96f
+                            }
+                        }
+                        .pointerInput(page.id) {
+                            detectDragGesturesAfterLongPress(
+                                onDragStart = {
+                                    val start = currentPages.indexOfFirst { it.id == page.id }
+                                    if (start >= 0 && currentPages.size > 1) {
+                                        draggingPageId = page.id
+                                        dragStartIndex = start
+                                        dragTargetIndex = start
+                                        dragOffset = Offset.Zero
+                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    }
+                                },
+                                onDrag = { change, amount ->
+                                    if (draggingPageId == page.id) {
+                                        change.consume()
+                                        dragOffset += amount
+                                        val draggedItem = gridState.layoutInfo.visibleItemsInfo
+                                            .firstOrNull { it.key == page.id }
+                                        if (draggedItem != null) {
+                                            val centerX = draggedItem.offset.x + draggedItem.size.width / 2f + dragOffset.x
+                                            val centerY = draggedItem.offset.y + draggedItem.size.height / 2f + dragOffset.y
+                                            val hit = gridState.layoutInfo.visibleItemsInfo.firstOrNull { info ->
+                                                centerX >= info.offset.x &&
+                                                    centerX <= info.offset.x + info.size.width &&
+                                                    centerY >= info.offset.y &&
+                                                    centerY <= info.offset.y + info.size.height
+                                            }
+                                            if (hit != null && hit.index != dragTargetIndex) {
+                                                dragTargetIndex = hit.index
+                                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            }
+                                        }
+                                    }
+                                },
+                                onDragEnd = {
+                                    if (draggingPageId == page.id) {
+                                        val from = dragStartIndex
+                                        val to = dragTargetIndex
+                                        draggingPageId = null
+                                        dragStartIndex = -1
+                                        dragTargetIndex = -1
+                                        dragOffset = Offset.Zero
+                                        if (from >= 0 && to >= 0 && from != to) {
+                                            currentOnMovePage(from, to)
+                                        }
+                                    }
+                                },
+                                onDragCancel = {
+                                    draggingPageId = null
+                                    dragStartIndex = -1
+                                    dragTargetIndex = -1
+                                    dragOffset = Offset.Zero
+                                },
+                            )
+                        },
+                ) {
                     Column(
                         modifier = Modifier.padding(8.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),

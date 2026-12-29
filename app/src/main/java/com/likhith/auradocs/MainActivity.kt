@@ -967,6 +967,7 @@ private fun AuraDocsRoot(vm: AuraDocsViewModel, hostActivity: FragmentActivity) 
                             onExportPassportSheet = { vm.exportPassportSheet4x6(savePublic = true) },
                             onExportComboPack = vm::exportExamComboPack,
                             onMovePage = vm::moveActivePage,
+                            onReorderPage = vm::reorderPage,
                             onRemovePage = vm::removeActivePage,
                             onAddPagesScan = { launchHybridScan(activeDoc.mode, appending = true) },
                             onAddPagesGallery = {

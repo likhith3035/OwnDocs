@@ -5,6 +5,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -80,17 +81,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -150,6 +157,7 @@ fun DocumentEditorScreen(
     onExportPassportSheet: () -> Unit,
     onExportComboPack: (ExamComboPack) -> Unit,
     onMovePage: (Int) -> Unit,
+    onReorderPage: (fromIndex: Int, toIndex: Int) -> Unit,
     onRemovePage: () -> Unit,
     onAddPagesScan: () -> Unit,
     onAddPagesGallery: () -> Unit,
@@ -880,6 +888,29 @@ fun DocumentEditorScreen(
                 }
             }
 
+            val haptics = LocalHapticFeedback.current
+            val density = LocalDensity.current
+            val thumbStepPx = with(density) { (48.dp + 8.dp).toPx() }
+            var draggingPageId by remember { mutableStateOf<String?>(null) }
+            var dragStartIdx by remember { mutableIntStateOf(-1) }
+            var dragTargetIdx by remember { mutableIntStateOf(-1) }
+            var dragOffsetX by remember { mutableFloatStateOf(0f) }
+            val currentPages by rememberUpdatedState(doc.pages)
+            val currentOnReorder by rememberUpdatedState(onReorderPage)
+
+            if (doc.pages.size > 1) {
+                Text(
+                    text = if (draggingPageId != null) {
+                        "Drop at page ${dragTargetIdx + 1}"
+                    } else {
+                        "Swipe preview or hold thumbnail to drag"
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (draggingPageId != null) OFFLINE_DOT_GREEN else scheme.onSurfaceVariant.copy(alpha = 0.72f),
+                    fontSize = 10.sp,
+                )
+            }
+
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = PAGE_GUTTER),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -887,16 +918,80 @@ fun DocumentEditorScreen(
             ) {
                 doc.pages.forEachIndexed { idx, p ->
                     val selected = idx == safeIndex
+                    val isDragging = draggingPageId == p.id
+                    val shiftX = when {
+                        isDragging -> dragOffsetX
+                        draggingPageId != null && dragStartIdx >= 0 && dragTargetIdx >= 0 -> {
+                            when {
+                                dragStartIdx < dragTargetIdx && idx in (dragStartIdx + 1)..dragTargetIdx -> -thumbStepPx
+                                dragStartIdx > dragTargetIdx && idx in dragTargetIdx until dragStartIdx -> thumbStepPx
+                                else -> 0f
+                            }
+                        }
+                        else -> 0f
+                    }
                     Surface(
                         shape = RoundedCornerShape(10.dp),
                         border = BorderStroke(
-                            if (selected) 2.dp else 0.8.dp,
-                            if (selected) OFFLINE_DOT_GREEN else scheme.outline.copy(alpha = 0.32f),
+                            if (isDragging || selected) 2.dp else 0.8.dp,
+                            if (isDragging || selected) OFFLINE_DOT_GREEN else scheme.outline.copy(alpha = 0.32f),
                         ),
+                        shadowElevation = if (isDragging) 10.dp else 0.dp,
                         modifier = Modifier
                             .size(width = 48.dp, height = 60.dp)
+                            .zIndex(if (isDragging) 10f else 0f)
+                            .graphicsLayer {
+                                translationX = shiftX
+                                scaleX = if (isDragging) 1.12f else 1f
+                                scaleY = if (isDragging) 1.12f else 1f
+                            }
+                            .pointerInput(p.id) {
+                                detectDragGesturesAfterLongPress(
+                                    onDragStart = {
+                                        val start = currentPages.indexOfFirst { it.id == p.id }
+                                        if (start >= 0 && currentPages.size > 1) {
+                                            draggingPageId = p.id
+                                            dragStartIdx = start
+                                            dragTargetIdx = start
+                                            dragOffsetX = 0f
+                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        }
+                                    },
+                                    onDrag = { change, dragAmount ->
+                                        if (draggingPageId == p.id) {
+                                            change.consume()
+                                            dragOffsetX += dragAmount.x
+                                            val deltaSlots = (dragOffsetX / thumbStepPx).roundToInt()
+                                            val nextTarget = (dragStartIdx + deltaSlots).coerceIn(0, currentPages.lastIndex)
+                                            if (nextTarget != dragTargetIdx) {
+                                                dragTargetIdx = nextTarget
+                                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            }
+                                        }
+                                    },
+                                    onDragEnd = {
+                                        if (draggingPageId == p.id) {
+                                            val from = dragStartIdx
+                                            val to = dragTargetIdx
+                                            draggingPageId = null
+                                            dragStartIdx = -1
+                                            dragTargetIdx = -1
+                                            dragOffsetX = 0f
+                                            if (from >= 0 && to >= 0 && from != to) {
+                                                currentOnReorder(from, to)
+                                            }
+                                        }
+                                    },
+                                    onDragCancel = {
+                                        draggingPageId = null
+                                        dragStartIdx = -1
+                                        dragTargetIdx = -1
+                                        dragOffsetX = 0f
+                                    },
+                                )
+                            }
                             .clip(RoundedCornerShape(10.dp))
-                            .clickable { onSelectPage(idx) },
+                            .clickable(enabled = draggingPageId == null) { onSelectPage(idx) },
                     ) {
                         AsyncImage(
                             model = File(p.processedPath),

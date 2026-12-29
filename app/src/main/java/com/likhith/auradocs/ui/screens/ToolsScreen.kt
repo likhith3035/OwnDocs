@@ -48,6 +48,7 @@ import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.Merge
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.Search
@@ -1110,12 +1111,19 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = scheme.onSurfaceVariant,
                     )
+                    Button(
+                        onClick = { uriHandler.openUri("https://devlikhith.vercel.app/") },
+                        shape = RoundedCornerShape(50),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("Explore Portfolio · devlikhith.vercel.app", maxLines = 1, fontWeight = FontWeight.Bold)
+                    }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
+                        OutlinedButton(
                             onClick = { uriHandler.openUri("https://github.com/likhith3035") },
                             shape = RoundedCornerShape(50),
                             modifier = Modifier.weight(1f),
-                        ) { Text("GitHub", maxLines = 1, fontWeight = FontWeight.Bold) }
+                        ) { Text("GitHub", maxLines = 1) }
                         OutlinedButton(
                             onClick = { uriHandler.openUri("https://linkedin.com/in/likhith-kami") },
                             shape = RoundedCornerShape(50),
@@ -1126,6 +1134,99 @@ fun SettingsScreen(
                             shape = RoundedCornerShape(50),
                             modifier = Modifier.weight(1f),
                         ) { Text("Instagram", maxLines = 1) }
+                    }
+                }
+            }
+        }
+        item {
+            val uriHandler = LocalUriHandler.current
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = scheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, OFFLINE_DOT_GREEN.copy(alpha = 0.35f)),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            Brush.linearGradient(
+                                colors = listOf(
+                                    Color(0xFF0E2118).copy(alpha = 0.72f),
+                                    scheme.surfaceContainerLow,
+                                ),
+                            ),
+                        )
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = OFFLINE_DOT_GREEN.copy(alpha = 0.16f),
+                            border = BorderStroke(0.8.dp, OFFLINE_DOT_GREEN.copy(alpha = 0.45f)),
+                            modifier = Modifier.size(44.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    Icons.Rounded.MusicNote,
+                                    contentDescription = "AuraMusic",
+                                    tint = OFFLINE_DOT_GREEN,
+                                    modifier = Modifier.size(24.dp),
+                                )
+                            }
+                        }
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    "AuraMusic",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = scheme.onSurface,
+                                )
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = OFFLINE_DOT_GREEN.copy(alpha = 0.16f),
+                                ) {
+                                    Text(
+                                        "FREE · NO ADS",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = OFFLINE_DOT_GREEN,
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                                    )
+                                }
+                            }
+                            Text(
+                                "More apps by Kami Likhith",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = scheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    Text(
+                        "Ad-free music player for Android, Windows & Linux with synced lyrics, offline downloads, and seasonal OLED UI.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant,
+                    )
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = { uriHandler.openUri("https://auramusic-web-psi.vercel.app/") },
+                            shape = RoundedCornerShape(50),
+                            modifier = Modifier.weight(1.2f),
+                        ) { Text("Get AuraMusic", maxLines = 1, fontWeight = FontWeight.Bold) }
+                        OutlinedButton(
+                            onClick = { uriHandler.openUri("https://github.com/likhith3035/Auramusic") },
+                            shape = RoundedCornerShape(50),
+                            modifier = Modifier.weight(0.8f),
+                        ) { Text("GitHub", maxLines = 1) }
                     }
                 }
             }
