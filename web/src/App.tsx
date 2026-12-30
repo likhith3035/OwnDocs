@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowSquareOut,
   ArrowUpRight,
+  Browser,
   Check,
   Desktop,
   DownloadSimple,
@@ -21,6 +22,8 @@ import { LiveDot } from './components/LiveDot';
 import { PhoneFrame } from './components/PhoneFrame';
 import { ScreenshotShowcase } from './components/ScreenshotShowcase';
 
+const WebStudio = lazy(() => import('./studio/WebStudio'));
+
 const HERO_PREVIEW_TABS = [
   { id: 'home', src: '/screenshots/home.webp', en: 'Home', te: 'హోమ్' },
   { id: 'passport-sheet', src: '/screenshots/passport-sheet.webp', en: 'Passport', te: 'పాస్‌పోర్ట్' },
@@ -31,6 +34,45 @@ const HERO_PREVIEW_TABS = [
 export function App() {
   const [lang, setLang] = useState<Lang>('en');
   const [heroShot, setHeroShot] = useState<string>(HERO_PREVIEW_TABS[0].id);
+  const [view, setView] = useState<'landing' | 'studio'>(() =>
+    typeof window !== 'undefined' && window.location.pathname.startsWith('/studio') ? 'studio' : 'landing',
+  );
+
+  useEffect(() => {
+    const onPop = () => {
+      setView(window.location.pathname.startsWith('/studio') ? 'studio' : 'landing');
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  const openStudio = () => {
+    window.history.pushState({}, '', '/studio');
+    setView('studio');
+    window.scrollTo({ top: 0 });
+  };
+
+  const closeStudio = () => {
+    window.history.pushState({}, '', '/');
+    setView('landing');
+    window.scrollTo({ top: 0 });
+  };
+
+  if (view === 'studio') {
+    return (
+      <Suspense
+        fallback={
+          <div className="flex min-h-[100dvh] items-center justify-center bg-[#0A0A0C] text-sm text-zinc-400">
+            <span className="font-mono text-xs uppercase tracking-widest text-zinc-500">
+              Loading Web Studio...
+            </span>
+          </div>
+        }
+      >
+        <WebStudio lang={lang} setLang={setLang} onExit={closeStudio} />
+      </Suspense>
+    );
+  }
 
   const currentHero = HERO_PREVIEW_TABS.find((t) => t.id === heroShot) ?? HERO_PREVIEW_TABS[0];
 
@@ -91,6 +133,13 @@ export function App() {
           </a>
 
           <nav className="hidden items-center gap-7 text-sm text-zinc-400 md:flex" aria-label="Primary">
+            <button
+              type="button"
+              onClick={openStudio}
+              className="font-medium text-emerald-400 transition-colors hover:text-emerald-300"
+            >
+              {lang === 'en' ? 'Web Studio' : 'వెబ్ స్టూడియో'}
+            </button>
             <a href="#screenshots" className="transition-colors hover:text-zinc-100">
               {lang === 'en' ? 'Screenshots' : 'స్క్రీన్‌షాట్లు'}
             </a>
@@ -173,25 +222,33 @@ export function App() {
               </p>
 
               <div className="mt-9 flex flex-wrap items-center gap-3">
-                <a
-                  href="#download"
+                <button
+                  type="button"
+                  onClick={openStudio}
                   className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-6 py-3 text-sm font-semibold text-zinc-950 transition-all hover:bg-emerald-400 active:scale-[0.98]"
                 >
-                  <DownloadSimple size={17} weight="bold" />
+                  <Browser size={17} weight="bold" />
+                  <span>{lang === 'en' ? 'Open Web Studio (No Install)' : 'వెబ్ స్టూడియో తెరవండి'}</span>
+                </button>
+                <a
+                  href="#download"
+                  className="inline-flex items-center gap-2 rounded-full border border-zinc-700 bg-zinc-900/70 px-5 py-3 text-sm font-medium text-zinc-100 transition-colors hover:border-zinc-500 hover:bg-zinc-900 active:scale-[0.98]"
+                >
+                  <DownloadSimple size={17} weight="regular" />
                   <span>
                     {lang === 'en'
-                      ? `Download APK (arm64 · ${RELEASE_META.arm64Size})`
-                      : `APK డౌన్‌లోడ్ (${RELEASE_META.arm64Size})`}
+                      ? `Android APK (${RELEASE_META.arm64Size})`
+                      : `APK (${RELEASE_META.arm64Size})`}
                   </span>
                 </a>
                 <a
                   href={RELEASE_META.repoUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-2 rounded-full border border-zinc-800 bg-zinc-900/50 px-5 py-3 text-sm font-medium text-zinc-200 transition-colors hover:border-zinc-700 hover:bg-zinc-900 active:scale-[0.98]"
+                  className="inline-flex items-center gap-2 rounded-full border border-zinc-800 px-4 py-3 text-sm font-medium text-zinc-300 transition-colors hover:border-zinc-700 hover:text-zinc-100 active:scale-[0.98]"
                 >
                   <GithubLogo size={17} weight="regular" />
-                  <span>{lang === 'en' ? 'View Source' : 'సోర్స్ కోడ్'}</span>
+                  <span>{lang === 'en' ? 'Source' : 'సోర్స్'}</span>
                 </a>
               </div>
 
