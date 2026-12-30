@@ -5,7 +5,20 @@ export function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-export function downloadBlob(blob: Blob, filename: string): void {
+export interface SaveRequest {
+  blob: Blob;
+  suggestedBase: string;
+  extension: string;
+}
+
+type SaveHandler = (req: SaveRequest) => void;
+let registeredSaveHandler: SaveHandler | null = null;
+
+export function registerSaveHandler(handler: SaveHandler | null): void {
+  registeredSaveHandler = handler;
+}
+
+export function triggerDirectDownload(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -14,6 +27,38 @@ export function downloadBlob(blob: Blob, filename: string): void {
   a.click();
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+export function splitFilename(filename: string): { base: string; ext: string } {
+  const clean = filename.trim() || 'owndocs_file';
+  const idx = clean.lastIndexOf('.');
+  if (idx > 0 && idx < clean.length - 1) {
+    return { base: clean.slice(0, idx), ext: clean.slice(idx) };
+  }
+  return { base: clean, ext: '' };
+}
+
+export function sanitizeBaseName(name: string): string {
+  const cleaned = name
+    .replace(/[\\/:*?"<>|\u0000-\u001F]+/g, '_')
+    .replace(/\s+/g, ' ')
+    .replace(/^[.\s]+|[.\s]+$/g, '')
+    .trim();
+  return cleaned || 'owndocs_file';
+}
+
+/**
+ * Global save entry point used across every tool in /studio.
+ * Shows the pre-filled Save As modal when mounted inside WebStudio,
+ * or falls back cleanly to direct browser download.
+ */
+export function downloadBlob(blob: Blob, filename: string): void {
+  if (registeredSaveHandler) {
+    const { base, ext } = splitFilename(filename);
+    registeredSaveHandler({ blob, suggestedBase: base, extension: ext });
+    return;
+  }
+  triggerDirectDownload(blob, filename);
 }
 
 export function loadImageElement(src: string | File): Promise<HTMLImageElement> {
@@ -65,7 +110,7 @@ export function mmToPt(mm: number): number {
 
 /**
  * Renders any text (including Telugu Unicode shaping via browser Canvas)
- * to a crisp transparent PNG data URL for embedding inside pdf-lib.
+ * to a crisp transparent PNG for embedding inside pdf-lib.
  */
 export async function renderTextToPngBytes(
   text: string,

@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { Document, HeadingLevel, Packer, PageBreak, Paragraph, TextRun } from 'docx';
 import PptxGenJS from 'pptxgenjs';
+import * as XLSX from 'xlsx';
 import { Copy, Check, DownloadSimple, Trash } from '@phosphor-icons/react';
 import type { Lang } from '../../data/site';
 import { FileDrop } from '../FileDrop';
 import { pdfjsLib } from '../pdfWorker';
 import { baseName, canvasToBlob, downloadBlob, formatBytes } from '../utils';
 
-type TargetFmt = 'docx' | 'md' | 'csv' | 'pptx';
+type TargetFmt = 'docx' | 'xlsx' | 'md' | 'csv' | 'pptx';
 
 interface TextChunk {
   str: string;
@@ -198,6 +199,20 @@ export function PdfConvertTool({ lang }: { lang: Lang }) {
         setPreviewText(md);
         downloadBlob(new Blob([md], { type: 'text/markdown;charset=utf-8' }), `${name}_owndocs.md`);
         setDoneMsg(lang === 'en' ? 'Markdown (.md) downloaded and previewed below.' : 'Markdown (.md) డౌన్‌లోడ్ అయింది.');
+      } else if (format === 'xlsx') {
+        const wb = XLSX.utils.book_new();
+        pages.forEach((lines, pi) => {
+          const rows = lines.map((ln) => ln.cells);
+          const ws = XLSX.utils.aoa_to_sheet(rows.length ? rows : [['']]);
+          XLSX.utils.book_append_sheet(wb, ws, `Page_${pi + 1}`);
+        });
+        const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+        downloadBlob(
+          new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+          `${name}_owndocs.xlsx`,
+        );
+        setPreviewText(pages.flat().slice(0, 60).map((l) => l.cells.join(' | ')).join('\n'));
+        setDoneMsg(lang === 'en' ? `Excel workbook (.xlsx) downloaded with ${pages.length} sheet(s).` : `Excel (.xlsx) డౌన్‌లోడ్ అయింది.`);
       } else if (format === 'csv') {
         const csvLines: string[] = [];
         pages.forEach((lines, pi) => {
@@ -265,12 +280,13 @@ export function PdfConvertTool({ lang }: { lang: Lang }) {
               <button type="button" onClick={() => { setFile(null); setPreviewText(''); setDoneMsg(null); setError(null); }} className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-800 text-zinc-400 hover:text-white"><Trash size={14} /></button>
             </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
               {(
                 [
                   ['docx', 'Word (.docx)', 'Editable doc'],
+                  ['xlsx', 'Excel (.xlsx)', 'Multi-sheet'],
                   ['md', 'Markdown (.md)', 'Headings & text'],
-                  ['csv', 'Excel (.csv)', 'Rows & columns'],
+                  ['csv', 'CSV (.csv)', 'Rows & columns'],
                   ['pptx', 'Slides (.pptx)', '1 page / slide'],
                 ] as const
               ).map(([id, label, sub]) => (
