@@ -2,11 +2,16 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeft,
+  ArrowsClockwise,
   ArrowsInSimple,
+  Columns,
+  Crop,
   DownloadSimple,
   EyeSlash,
+  FileDoc,
   FileImage,
   FilePdf,
+  FileText,
   FileZip,
   IdentificationBadge,
   IdentificationCard,
@@ -21,6 +26,11 @@ import {
 import type { Lang } from '../data/site';
 import { LiveDot } from '../components/LiveDot';
 import { PdfCompressTool } from './tools/PdfCompressTool';
+import { PdfConvertTool } from './tools/PdfConvertTool';
+import { CropPdfTool } from './tools/CropPdfTool';
+import { ComparePdfTool } from './tools/ComparePdfTool';
+import { TextToPdfTool } from './tools/TextToPdfTool';
+import { RepairPdfTool } from './tools/RepairPdfTool';
 import { ImageTool } from './tools/ImageTool';
 import { PassportTool } from './tools/PassportTool';
 import { IdCardTool } from './tools/IdCardTool';
@@ -36,15 +46,20 @@ import { WhatsAppTool } from './tools/WhatsAppTool';
 
 type ToolId =
   | 'compress'
+  | 'convert'
+  | 'pdf-org'
+  | 'crop'
+  | 'compare'
+  | 'img-pdf'
+  | 'text-pdf'
+  | 'pdf-mark'
+  | 'repair'
   | 'image'
   | 'passport'
   | 'idcard'
   | 'exampack'
   | 'redact'
   | 'signature'
-  | 'pdf-org'
-  | 'img-pdf'
-  | 'pdf-mark'
   | 'metadata'
   | 'qr'
   | 'whatsapp';
@@ -73,11 +88,61 @@ const TOOLS: Array<{
     id: 'pdf-org',
     group: 'pdf',
     icon: Scissors,
-    labelEn: 'Merge / Split / Stitch',
+    labelEn: 'Organize / Merge / Split',
     labelTe: 'PDF కలపండి / విభజించు',
-    descEn: 'Losslessly merge PDFs, pick pages visually, rotate 90°, export ZIP, or stitch into one long image.',
-    descTe: 'PDFలు కలపండి, వేరు చేయండి, రొటేట్ చేయండి లేదా ఒకే పొడవు ఫోటోగా చేయండి.',
+    descEn: 'Merge PDFs, reorder/rotate/delete pages, extract PDF, export ZIP, or stitch into one long image.',
+    descTe: 'PDFలు కలపండి, పేజీల క్రమం మార్చండి, రొటేట్ చేయండి లేదా పొడవు ఫోటోగా చేయండి.',
     tag: 'PDF-LIB',
+  },
+  {
+    id: 'convert',
+    group: 'pdf',
+    icon: FileDoc,
+    labelEn: 'PDF → Word / MD / CSV / PPT',
+    labelTe: 'PDF → Word / MD / CSV',
+    descEn: 'Convert PDFs locally into editable .docx, Markdown (.md), Excel CSV, or PowerPoint (.pptx) slides.',
+    descTe: 'PDF ని .docx, Markdown, Excel CSV లేదా PowerPoint (.pptx) గా మార్చండి.',
+    tag: 'CONVERT',
+  },
+  {
+    id: 'crop',
+    group: 'pdf',
+    icon: Crop,
+    labelEn: 'Crop PDF Margins',
+    labelTe: 'PDF క్రాప్',
+    descEn: 'Losslessly trim white margins on one page or every page with a live CropBox preview.',
+    descTe: 'అక్షరాల స్పష్టత కోల్పోకుండా PDF మార్జిన్లను కట్ చేయండి.',
+    tag: 'CROPBOX',
+  },
+  {
+    id: 'compare',
+    group: 'pdf',
+    icon: Columns,
+    labelEn: 'Compare Two PDFs',
+    labelTe: 'రెండు PDFల పోలిక',
+    descEn: 'Side-by-side page visual compare plus automatic added/removed text change detection.',
+    descTe: 'రెండు PDF వెర్షన్లను పక్కపక్కనే మరియు టెక్స్ట్ మార్పులతో పోల్చి చూడండి.',
+    tag: 'DIFF',
+  },
+  {
+    id: 'text-pdf',
+    group: 'pdf',
+    icon: FileText,
+    labelEn: 'Text / Markdown → PDF',
+    labelTe: 'టెక్స్ట్ → PDF',
+    descEn: 'Write or paste notes, Markdown headings, or Telugu (తెలుగు) text and export a crisp A4 PDF.',
+    descTe: 'నోట్స్ లేదా తెలుగు టెక్స్ట్ రాసి A4 PDF గా డౌన్‌లోడ్ చేయండి.',
+    tag: 'UNICODE',
+  },
+  {
+    id: 'repair',
+    group: 'pdf',
+    icon: ArrowsClockwise,
+    labelEn: 'Repair PDF',
+    labelTe: 'PDF రిపేర్',
+    descEn: 'Rebuild broken xref tables losslessly first, with tolerant page-by-page pixel recovery fallback.',
+    descTe: 'సరిగ్గా తెరవని PDF ఫైళ్లను స్థానికంగా రిపేర్ చేయండి.',
+    tag: 'RECOVER',
   },
   {
     id: 'img-pdf',
@@ -292,7 +357,7 @@ export default function WebStudio({ lang, setLang, onExit }: WebStudioProps) {
           <aside className="lg:col-span-3">
             <div className="mb-4 flex items-center gap-2 text-xs text-zinc-400">
               <LiveDot />
-              <span>{lang === 'en' ? '13 local tools · Files stay here' : '13 ఆఫ్‌లైన్ టూల్స్'}</span>
+              <span>{lang === 'en' ? '18 local tools · Files stay here' : '18 ఆఫ్‌లైన్ టూల్స్'}</span>
             </div>
 
             {/* Mobile horizontal strip */}
@@ -409,6 +474,11 @@ export default function WebStudio({ lang, setLang, onExit }: WebStudioProps) {
                 transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
               >
                 {activeId === 'compress' && <PdfCompressTool lang={lang} />}
+                {activeId === 'convert' && <PdfConvertTool lang={lang} />}
+                {activeId === 'crop' && <CropPdfTool lang={lang} />}
+                {activeId === 'compare' && <ComparePdfTool lang={lang} />}
+                {activeId === 'text-pdf' && <TextToPdfTool lang={lang} />}
+                {activeId === 'repair' && <RepairPdfTool lang={lang} />}
                 {activeId === 'image' && <ImageTool lang={lang} />}
                 {activeId === 'passport' && <PassportTool lang={lang} />}
                 {activeId === 'idcard' && <IdCardTool lang={lang} />}

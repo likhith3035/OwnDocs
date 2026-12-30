@@ -18,6 +18,31 @@
     <priority>0.85</priority>
   </url>
   <url>
+    <loc>https://owndocsbylikhith.vercel.app/studio?tool=convert</loc>
+    <lastmod>2026-12-30</lastmod>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://owndocsbylikhith.vercel.app/studio?tool=crop</loc>
+    <lastmod>2026-12-30</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://owndocsbylikhith.vercel.app/studio?tool=compare</loc>
+    <lastmod>2026-12-30</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://owndocsbylikhith.vercel.app/studio?tool=text-pdf</loc>
+    <lastmod>2026-12-30</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://owndocsbylikhith.vercel.app/studio?tool=repair</loc>
+    <lastmod>2026-12-30</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://owndocsbylikhith.vercel.app/studio?tool=passport</loc>
     <lastmod>2026-12-30</lastmod>
     <priority>0.85</priority>

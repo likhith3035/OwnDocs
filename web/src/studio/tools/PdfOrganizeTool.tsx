@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { PDFDocument, degrees } from 'pdf-lib';
 import JSZip from 'jszip';
-import { ArrowDown, ArrowUp, ArrowClockwise, Check, DownloadSimple, FileZip, Trash } from '@phosphor-icons/react';
+import { ArrowLeft, ArrowRight, ArrowDown, ArrowUp, ArrowClockwise, Check, DownloadSimple, FileZip, Trash } from '@phosphor-icons/react';
 import type { Lang } from '../../data/site';
 import { FileDrop } from '../FileDrop';
 import { pdfjsLib, renderPdfPageToDataUrl } from '../pdfWorker';
@@ -106,6 +106,16 @@ export function PdfOrganizeTool({ lang }: { lang: Lang }) {
     setThumbs((prev) =>
       prev.map((t) => (t.num === num ? { ...t, rotation: (t.rotation + 90) % 360 } : t)),
     );
+  };
+
+  const moveThumb = (idx: number, delta: number) => {
+    setThumbs((prev) => {
+      const next = [...prev];
+      const target = idx + delta;
+      if (target < 0 || target >= next.length) return prev;
+      [next[idx], next[target]] = [next[target], next[idx]];
+      return next;
+    });
   };
 
   const selectedPages = thumbs.filter((t) => t.selected);
@@ -340,7 +350,7 @@ export function PdfOrganizeTool({ lang }: { lang: Lang }) {
               </div>
 
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-                {thumbs.map((t) => (
+                {thumbs.map((t, idx) => (
                   <div
                     key={t.num}
                     className={`group relative overflow-hidden rounded-xl border bg-[#111113] p-2 transition-colors ${
@@ -359,19 +369,39 @@ export function PdfOrganizeTool({ lang }: { lang: Lang }) {
                         className="aspect-[3/4] w-full object-contain transition-transform duration-200"
                       />
                     </button>
-                    <div className="mt-2 flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-zinc-300">
-                        {t.selected && <Check size={12} weight="bold" className="text-emerald-400" />}
+                    <div className="mt-2 flex items-center justify-between gap-1">
+                      <span className="inline-flex items-center gap-1 font-mono text-[11px] text-zinc-300">
+                        {t.selected && <Check size={11} weight="bold" className="text-emerald-400" />}
                         P{t.num}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => rotatePage(t.num)}
-                        className="inline-flex h-6 w-6 items-center justify-center rounded border border-zinc-800 text-zinc-400 hover:text-zinc-100"
-                        aria-label={`Rotate page ${t.num}`}
-                      >
-                        <ArrowClockwise size={12} />
-                      </button>
+                      <div className="flex items-center gap-0.5">
+                        <button
+                          type="button"
+                          onClick={() => moveThumb(idx, -1)}
+                          disabled={idx === 0}
+                          className="inline-flex h-6 w-6 items-center justify-center rounded border border-zinc-800 text-zinc-400 hover:text-zinc-100 disabled:opacity-25"
+                          aria-label={`Move page ${t.num} left`}
+                        >
+                          <ArrowLeft size={11} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => moveThumb(idx, 1)}
+                          disabled={idx === thumbs.length - 1}
+                          className="inline-flex h-6 w-6 items-center justify-center rounded border border-zinc-800 text-zinc-400 hover:text-zinc-100 disabled:opacity-25"
+                          aria-label={`Move page ${t.num} right`}
+                        >
+                          <ArrowRight size={11} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => rotatePage(t.num)}
+                          className="inline-flex h-6 w-6 items-center justify-center rounded border border-zinc-800 text-zinc-400 hover:text-zinc-100"
+                          aria-label={`Rotate page ${t.num}`}
+                        >
+                          <ArrowClockwise size={11} />
+                        </button>
+                      </div>
                     </div>
                   </div>
                 ))}
