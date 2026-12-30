@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   ArrowsClockwise,
   ArrowsInSimple,
+  CalendarBlank,
   Camera,
   Columns,
   Crop,
@@ -20,9 +21,11 @@ import {
   MicrosoftWordLogo,
   PenNib,
   QrCode,
+  ReadCvLogo,
   Scissors,
   ShieldCheck,
   Signature,
+  TextAa,
   Textbox,
   WhatsappLogo,
   WifiSlash,
@@ -54,6 +57,9 @@ import { ImagesToPdfTool } from './tools/ImagesToPdfTool';
 import { PdfMarkupTool } from './tools/PdfMarkupTool';
 import { MetadataTool } from './tools/MetadataTool';
 import { QrTool } from './tools/QrTool';
+import { ResumeBuilderTool } from './tools/ResumeBuilderTool';
+import { DateCalcTool } from './tools/DateCalcTool';
+import { TextUtilsTool } from './tools/TextUtilsTool';
 import { WhatsAppTool } from './tools/WhatsAppTool';
 
 type GroupId = 'organize' | 'optimize' | 'convert' | 'edit' | 'security' | 'photo' | 'utility';
@@ -80,6 +86,9 @@ type ToolId =
   | 'exampack'
   | 'signature'
   | 'qr'
+  | 'resume'
+  | 'age'
+  | 'text-utils'
   | 'whatsapp';
 
 interface ToolDef extends SearchableTool {
@@ -324,12 +333,45 @@ const TOOLS: ToolDef[] = [
     id: 'qr',
     group: 'utility',
     icon: QrCode,
-    labelEn: 'QR Code Maker',
-    labelTe: 'QR కోడ్',
-    descEn: 'Offline PNG/SVG QR codes for resumes, links, emails, or UPI IDs.',
-    descTe: 'లింక్‌లు, రెజ్యూమే లేదా UPI కోసం ఆఫ్‌లైన్ QR కోడ్‌లు.',
-    tag: 'SVG / PNG',
-    keywords: ['qr', 'code', 'upi', 'link', 'resume', 'svg'],
+    labelEn: 'QR Code Studio',
+    labelTe: 'QR కోడ్ స్టూడియో',
+    descEn: 'Link, UPI Pay, Wi-Fi, WhatsApp & Contact QR with custom colors, logo & A4 poster PDF.',
+    descTe: 'UPI, Wi-Fi, WhatsApp, కాంటాక్ట్ QR కోడ్‌లు — లోగో, రంగు & ప్రింట్ PDF తో.',
+    tag: '6 MODES',
+    keywords: ['qr', 'code', 'upi', 'wifi', 'vcard', 'contact', 'poster', 'pay', 'logo', 'svg', 'png'],
+  },
+  {
+    id: 'resume',
+    group: 'utility',
+    icon: ReadCvLogo,
+    labelEn: 'Quick Resume Builder',
+    labelTe: 'రెజ్యూమే బిల్డర్',
+    descEn: 'Auto-saved ATS-friendly A4 resume builder with live preview & instant PDF export.',
+    descTe: 'సులభమైన ATS రెజ్యూమే తయారు చేసి A4 PDF గా డౌన్‌లోడ్ చేయండి.',
+    tag: 'ATS PDF',
+    keywords: ['resume', 'cv', 'biodata', 'job', 'student', 'fresher', 'pdf'],
+  },
+  {
+    id: 'age',
+    group: 'utility',
+    icon: CalendarBlank,
+    labelEn: 'Age & Date Eligibility',
+    labelTe: 'వయస్సు & తేదీ లెక్కింపు',
+    descEn: 'Exact age as of any exam cutoff date plus date add/subtract calculator.',
+    descTe: 'పరీక్ష కటాఫ్ తేదీ నాటికి ఖచ్చితమైన వయస్సు (సంవత్సరాలు, నెలలు, రోజులు).',
+    tag: 'EXAMS',
+    keywords: ['age', 'date', 'dob', 'cutoff', 'eligibility', 'ssc', 'upsc', 'days'],
+  },
+  {
+    id: 'text-utils',
+    group: 'utility',
+    icon: TextAa,
+    labelEn: 'Word Counter & Cleaner',
+    labelTe: 'వర్డ్ కౌంటర్ & క్లీనర్',
+    descEn: 'Live word/char/read-time count, case convert, trim spaces, dedupe & sort A–Z.',
+    descTe: 'పదాలు, అక్షరాలు లెక్కించండి, కేస్ మార్చండి, డూప్లికేట్ లైన్లు తొలగించండి.',
+    tag: 'TEXT',
+    keywords: ['word count', 'character', 'uppercase', 'lowercase', 'title case', 'clean', 'sort', 'dedupe'],
   },
   {
     id: 'whatsapp',
@@ -774,6 +816,9 @@ export default function WebStudio({ lang, setLang, onExit }: WebStudioProps) {
               {active.id === 'exampack' && <ExamPackTool lang={lang} />}
               {active.id === 'signature' && <SignatureTool lang={lang} />}
               {active.id === 'qr' && <QrTool lang={lang} />}
+              {active.id === 'resume' && <ResumeBuilderTool lang={lang} />}
+              {active.id === 'age' && <DateCalcTool lang={lang} />}
+              {active.id === 'text-utils' && <TextUtilsTool lang={lang} />}
               {active.id === 'whatsapp' && <WhatsAppTool lang={lang} />}
             </motion.div>
           )}
