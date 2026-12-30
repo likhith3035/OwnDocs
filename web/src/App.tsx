@@ -18,6 +18,7 @@ import {
   WifiSlash,
 } from '@phosphor-icons/react';
 import { COMPARISON_ROWS, FAQ_ITEMS, FEATURES, RELEASE_META, type Lang } from './data/site';
+import { applySeoMeta, HOME_SEO, isStudioPath } from './data/seoRoutes';
 import { LiveDot } from './components/LiveDot';
 import { PhoneFrame } from './components/PhoneFrame';
 import { ScreenshotShowcase } from './components/ScreenshotShowcase';
@@ -35,12 +36,14 @@ export function App() {
   const [lang, setLang] = useState<Lang>('en');
   const [heroShot, setHeroShot] = useState<string>(HERO_PREVIEW_TABS[0].id);
   const [view, setView] = useState<'landing' | 'studio'>(() =>
-    typeof window !== 'undefined' && window.location.pathname.startsWith('/studio') ? 'studio' : 'landing',
+    typeof window !== 'undefined' && isStudioPath(window.location.pathname) ? 'studio' : 'landing',
   );
 
   useEffect(() => {
     const onPop = () => {
-      setView(window.location.pathname.startsWith('/studio') ? 'studio' : 'landing');
+      const studio = isStudioPath(window.location.pathname);
+      setView(studio ? 'studio' : 'landing');
+      if (!studio) applySeoMeta(HOME_SEO);
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
@@ -54,6 +57,7 @@ export function App() {
 
   const closeStudio = () => {
     window.history.pushState({}, '', '/');
+    applySeoMeta(HOME_SEO);
     setView('landing');
     window.scrollTo({ top: 0 });
   };

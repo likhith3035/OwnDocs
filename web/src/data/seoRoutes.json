@@ -1,0 +1,817 @@
+[
+  {
+    "slug": "studio",
+    "toolId": null,
+    "priority": "0.95",
+    "category": "All Tools",
+    "title": "OwnDocs Web Studio — 25 Free Local PDF, Photo, QR & Utility Tools (Zero Uploads)",
+    "description": "Use 25 free browser-based PDF, image, passport photo, QR code, resume, age comparison, and FLAMES tools directly in Chrome with zero file uploads and zero ads.",
+    "keywords": "OwnDocs Web Studio, free PDF tools no upload, offline browser PDF tools, Indian exam photo tools, free online PDF compressor exact KB",
+    "h1": "25 Document & Utility Tools. Zero Uploads.",
+    "intro": "Every tool in OwnDocs Web Studio runs locally inside your browser using JavaScript and Canvas — your PDFs, ID cards, resumes, and photos never leave your device.",
+    "bullets": [
+      "Merge, split, compress to exact KB, repair, crop, edit, annotate, fill forms, redact, and compare PDFs",
+      "Convert PDF to Word, Excel, PowerPoint, or Markdown, and Word/Excel/Images/HTML back to PDF",
+      "Make 2/4/6/8 passport photo sheets, ISO 7810 ID card A4 layouts, transparent signatures, and SSC/GATE/UPSC ZIP packs",
+      "Generate 6-mode QR codes (UPI, Wi-Fi, vCard), ATS resumes, N-person age comparisons, FLAMES, and working days"
+    ],
+    "faqs": [
+      {
+        "q": "Are my files uploaded to a server?",
+        "a": "No. Every PDF, image, and document operation executes entirely inside your browser tab with zero cloud uploads and zero tracking."
+      },
+      {
+        "q": "Do I need to install anything or create an account?",
+        "a": "No login, no watermarks, and no install required. You can also install the studio as a PWA or grab the 19.98 MB Android APK for offline AI background removal and AES-256 PDF locking."
+      }
+    ],
+    "related": ["compress-pdf", "merge-pdf", "passport-photo-maker", "qr-code-generator", "age-comparison", "resume-builder"]
+  },
+  {
+    "slug": "merge-pdf",
+    "toolId": "pdf-org",
+    "priority": "0.90",
+    "category": "Organize PDF",
+    "title": "Merge, Split & Organize PDF Free (No Upload) — OwnDocs",
+    "description": "Merge multiple PDFs, split or extract pages, reorder, rotate, delete pages, export pages to JPG ZIP, or stitch into one long image privately in your browser.",
+    "keywords": "merge pdf free no upload, split pdf offline, reorder pdf pages, rotate pdf online private, pdf to jpg zip, stitch pdf long image",
+    "h1": "Merge, Split & Organize PDF Locally",
+    "intro": "Combine multiple PDF documents, remove unwanted pages, rotate scans, extract page ranges, export JPG/PNG ZIP packs, or stitch pages into one vertical image — without uploading files.",
+    "bullets": [
+      "Merge multiple PDFs and arrange pages in your preferred order",
+      "Split, extract, rotate, or delete individual pages losslessly with pdf-lib",
+      "Export selected pages as a JPG/PNG ZIP or one continuous long image",
+      "100% browser-based — ideal for bank statements, marksheets, and KYC files"
+    ],
+    "faqs": [
+      {
+        "q": "Is there a file size or daily limit for merging PDFs?",
+        "a": "No artificial limits or watermarks. Processing speed depends only on your device memory because everything runs locally."
+      },
+      {
+        "q": "Can I turn a PDF into JPG images here?",
+        "a": "Yes — you can export pages as high-resolution JPG/PNG files in a ZIP or stitch them into one scrollable long image."
+      }
+    ],
+    "related": ["compress-pdf", "scan-to-pdf", "images-to-pdf", "crop-pdf"]
+  },
+  {
+    "slug": "scan-to-pdf",
+    "toolId": "scan",
+    "priority": "0.85",
+    "category": "Organize PDF",
+    "title": "Scan to PDF in Browser (Clean & B&W Filters, Zero Upload) — OwnDocs",
+    "description": "Capture documents with your camera or upload photos, apply Clean or B&W flatbed-style filters, and save multi-page A4 PDFs directly in your browser.",
+    "keywords": "scan to pdf online free no upload, camera document scanner browser, photo to clean bw pdf, offline scanner web",
+    "h1": "Scan Documents to PDF in Your Browser",
+    "intro": "Use your laptop webcam or phone camera (or pick existing photos), enhance readability with Clean and Black & White filters, and bundle pages into a crisp A4 PDF locally.",
+    "bullets": [
+      "Capture directly from device camera or upload multiple document photos",
+      "Built-in Clean and crisp Black & White contrast filters",
+      "Combine and reorder scanned pages before saving as a named PDF",
+      "Zero cloud uploads — sensitive certificates stay on your device"
+    ],
+    "faqs": [
+      {
+        "q": "Need automatic edge detection and ML Kit scanning?",
+        "a": "For live edge detection, 3x zoom loupe cropping, and Magic Pro flatbed enhancement, download the free 19.98 MB OwnDocs Android APK."
+      },
+      {
+        "q": "Can I choose the filename before downloading?",
+        "a": "Yes — every tool in OwnDocs Web Studio opens a Save As dialog so you can name your PDF before it saves."
+      }
+    ],
+    "related": ["merge-pdf", "images-to-pdf", "compress-pdf", "id-card-a4-maker"]
+  },
+  {
+    "slug": "compress-pdf",
+    "toolId": "compress",
+    "priority": "0.95",
+    "category": "Optimize PDF",
+    "title": "Compress PDF to Exact KB Free (No Upload) — OwnDocs",
+    "description": "Reduce PDF file size to 100 KB, 200 KB, 500 KB, or any exact target KB with Extreme, Balanced, Print HQ, and Grayscale Boost modes. Zero uploads, zero watermarks.",
+    "keywords": "compress pdf to exact kb, reduce pdf size 200kb free, compress pdf no upload, offline pdf compressor, ssc gate pdf compressor kb, grayscale pdf shrink",
+    "h1": "Compress PDF to Exact Target KB",
+    "intro": "Shrink heavy scanned PDFs to fit strict government, university, and job portal limits (like 100 KB, 200 KB, or 500 KB) directly inside your browser — zero uploads required.",
+    "bullets": [
+      "Four modes: Extreme, Balanced, Print HQ, and Exact Target KB",
+      "Optional Grayscale Boost cuts text-heavy scan sizes even further",
+      "Live before/after size comparison and instant Save As rename dialog",
+      "Keeps Aadhaar, PAN, and marksheets strictly on your own device"
+    ],
+    "faqs": [
+      {
+        "q": "How does Exact Target KB compression work?",
+        "a": "It iteratively tunes page rendering resolution and JPEG compression locally until the output PDF fits under your requested KB limit."
+      },
+      {
+        "q": "What if I want text-preserving PDF compression?",
+        "a": "The OwnDocs Android APK includes PDFBox object-level compression that keeps vector text sharp while recompressing embedded images."
+      }
+    ],
+    "related": ["resize-image-kb", "exam-photo-pack", "merge-pdf", "repair-pdf"]
+  },
+  {
+    "slug": "repair-pdf",
+    "toolId": "repair",
+    "priority": "0.80",
+    "category": "Optimize PDF",
+    "title": "Repair Corrupted PDF Free (No Upload) — OwnDocs",
+    "description": "Fix broken PDF xref tables and recover readable pages from damaged or improperly saved PDF files locally inside your browser with zero uploads.",
+    "keywords": "repair pdf free no upload, fix corrupted pdf online, rebuild pdf xref, recover damaged pdf locally",
+    "h1": "Repair Broken & Damaged PDF Files",
+    "intro": "Attempt lossless structural recovery on PDFs with broken xref tables or incomplete headers, or fall back to raster page recovery — completely inside your browser.",
+    "bullets": [
+      "Re-serializes readable PDF objects to rebuild broken xref tables",
+      "Optional visual page recovery mode when standard parsing fails",
+      "Shows clear recovery status and output file size before saving",
+      "Zero server uploads for confidential corrupted documents"
+    ],
+    "faqs": [
+      {
+        "q": "Can every corrupted PDF be repaired?",
+        "a": "Severely truncated or encrypted files without a password cannot be reconstructed, but minor xref/header corruption is often recoverable locally."
+      },
+      {
+        "q": "Does repairing alter my original file?",
+        "a": "Never — OwnDocs creates a fresh repaired copy and prompts you for a new filename before saving."
+      }
+    ],
+    "related": ["compress-pdf", "merge-pdf", "compare-pdf", "strip-metadata"]
+  },
+  {
+    "slug": "pdf-to-word",
+    "toolId": "convert",
+    "priority": "0.90",
+    "category": "Convert PDF",
+    "title": "PDF to Word, Excel, PPT & Markdown Converter (No Upload) — OwnDocs",
+    "description": "Convert PDF files into editable Word (.docx), Excel (.xlsx), CSV, PowerPoint (.pptx), or Markdown (.md) directly in your browser without uploading files.",
+    "keywords": "pdf to word free no upload, pdf to docx converter offline, pdf to excel xlsx browser, pdf to pptx slides, pdf to markdown free",
+    "h1": "Convert PDF to Word, Excel, PPT or Markdown",
+    "intro": "Extract structured text and page slides from text-based PDFs straight into .docx, .xlsx, .csv, .pptx, or clean Markdown (.md) files — all inside your browser tab.",
+    "bullets": [
+      "Exports .docx (Word), .xlsx (Excel), .csv, .pptx (PowerPoint), and .md (Markdown)",
+      "Reconstructs lines and rows using pdf.js text coordinates locally",
+      "Ideal for reports, resumes, lecture notes, and research papers",
+      "100% private — zero cloud OCR or third-party upload queues"
+    ],
+    "faqs": [
+      {
+        "q": "Does it work on scanned image-only PDFs?",
+        "a": "Browser conversion works best on selectable-text PDFs. For image-only scans, you can export pages as images or use offline OCR inside the OwnDocs Android app."
+      },
+      {
+        "q": "Is the output .docx compatible with Microsoft Word and Google Docs?",
+        "a": "Yes — it generates standard OOXML (.docx) files via the docx library that open cleanly in Word, LibreOffice, and Google Docs."
+      }
+    ],
+    "related": ["word-to-pdf", "text-to-pdf", "edit-pdf", "compare-pdf"]
+  },
+  {
+    "slug": "word-to-pdf",
+    "toolId": "office-pdf",
+    "priority": "0.90",
+    "category": "Convert PDF",
+    "title": "Word & Excel to PDF Converter Free (No Upload) — OwnDocs",
+    "description": "Convert .docx Word documents, .xlsx/.xls Excel spreadsheets, and .csv files into clean printable A4 PDFs directly in your browser with zero uploads.",
+    "keywords": "word to pdf free no upload, docx to pdf browser, excel to pdf offline, xlsx to pdf free, csv to pdf converter",
+    "h1": "Convert Word, Excel & CSV to PDF",
+    "intro": "Drop any .docx document, .xlsx/.xls workbook, or .csv sheet to render and export a clean printable A4 PDF locally in your browser — no Microsoft Office required.",
+    "bullets": [
+      "Supports .docx via Mammoth and .xlsx / .xls / .csv via SheetJS locally",
+      "Generates clean A4 pages ready to share or print",
+      "Zero uploads, zero watermarks, and instant filename prompt",
+      "Works on Windows, Mac, Linux, Chromebook, and mobile browsers"
+    ],
+    "faqs": [
+      {
+        "q": "Will complex Word macros or embedded charts match 100%?",
+        "a": "Text, headings, lists, and tables convert cleanly. Very complex multi-column magazine layouts may look slightly simplified compared to desktop Microsoft Word."
+      },
+      {
+        "q": "Are my spreadsheets sent anywhere?",
+        "a": "No — SheetJS parses your Excel/CSV sheets strictly in browser memory."
+      }
+    ],
+    "related": ["pdf-to-word", "text-to-pdf", "images-to-pdf", "compress-pdf"]
+  },
+  {
+    "slug": "images-to-pdf",
+    "toolId": "img-pdf",
+    "priority": "0.85",
+    "category": "Convert PDF",
+    "title": "JPG & PNG to PDF Converter (N-Up 1/2/4/6 Print Saver) — OwnDocs",
+    "description": "Combine multiple JPG, PNG, or WebP images into an A4 or Letter PDF with drag-to-reorder and 1, 2, 4, or 6 photos per sheet print-saver layouts. Zero uploads.",
+    "keywords": "jpg to pdf free no upload, png to pdf browser, multiple images to pdf a4, 4 photos per page pdf print saver, n-up pdf maker",
+    "h1": "Convert Images to PDF with N-Up Print Saver",
+    "intro": "Turn photos, receipts, notes, and ID scans into a crisp A4 or Letter PDF — put 1 full photo per page or pack 2, 4, or 6 photos onto one sheet to save paper and printing cost.",
+    "bullets": [
+      "Accepts JPG, PNG, and WebP photos with instant reorder controls",
+      "Supports A4 or Letter paper with 1, 2, 4, or 6 images per sheet",
+      "Great for college assignment notes, receipts, and xerox handouts",
+      "Runs 100% locally with zero cloud storage or watermarks"
+    ],
+    "faqs": [
+      {
+        "q": "What is N-Up Print Saver?",
+        "a": "N-Up places 2, 4, or 6 photos neatly in a grid on a single A4 page so you spend less money at the print shop."
+      },
+      {
+        "q": "Can I combine the PDF with another document afterward?",
+        "a": "Yes — save it and drop it into Merge, Split & Organize PDF right inside the studio."
+      }
+    ],
+    "related": ["merge-pdf", "scan-to-pdf", "passport-photo-maker", "compress-pdf"]
+  },
+  {
+    "slug": "text-to-pdf",
+    "toolId": "text-pdf",
+    "priority": "0.80",
+    "category": "Convert PDF",
+    "title": "Text, Markdown & HTML to PDF Free (Telugu Unicode Support) — OwnDocs",
+    "description": "Convert plain text, Markdown notes, HTML snippets, and Telugu Unicode text into clean A4 PDF documents locally in your browser with zero uploads.",
+    "keywords": "html to pdf free no upload, markdown to pdf browser, text to pdf converter, telugu text to pdf online, notes to pdf",
+    "h1": "Text, Markdown & HTML to A4 PDF",
+    "intro": "Paste essays, Markdown documentation, formatted HTML, or Telugu Unicode notes and export a crisp A4 PDF straight from your browser — with zero uploads.",
+    "bullets": [
+      "Supports plain text, Markdown, and HTML input modes",
+      "Handles English and Telugu Unicode text cleanly via browser fonts",
+      "Zero watermarks, zero server queues, and custom filename export",
+      "Fast way to archive web snippets, SOPs, and study notes"
+    ],
+    "faqs": [
+      {
+        "q": "Does it export Telugu text cleanly without blank boxes?",
+        "a": "Yes — OwnDocs renders Telugu Unicode properly using Noto Sans Telugu before embedding into the A4 PDF."
+      },
+      {
+        "q": "Can I build a formatted job resume instead?",
+        "a": "Yes — try the dedicated Resume Builder for live A4 preview and auto-saved sections."
+      }
+    ],
+    "related": ["resume-builder", "word-to-pdf", "pdf-to-word", "word-counter"]
+  },
+  {
+    "slug": "edit-pdf",
+    "toolId": "edit-pdf",
+    "priority": "0.85",
+    "category": "Edit & Forms",
+    "title": "Edit PDF Free Online (Draw, Highlight, Boxes & Text, No Upload) — OwnDocs",
+    "description": "Annotate PDFs locally in your browser: draw freehand with a pen, highlight passages, add rectangle boxes, and stamp text directly onto PDF pages with zero uploads.",
+    "keywords": "edit pdf free no upload, annotate pdf browser, draw on pdf online free, highlight pdf private, add text to pdf free",
+    "h1": "Edit & Annotate PDF Without Uploading",
+    "intro": "Open any PDF directly inside your browser to draw freehand notes, highlight key clauses, place clean boxes, and stamp text overlays — completely free and watermark-free.",
+    "bullets": [
+      "Pen, highlighter, rectangle box, and text-stamp tools",
+      "Works page by page with live visual preview before saving",
+      "Burns annotations cleanly into the exported PDF",
+      "Zero sign-up, zero ads, and zero cloud uploads"
+    ],
+    "faqs": [
+      {
+        "q": "Can I edit original embedded PDF sentences?",
+        "a": "This tool adds overlays (text stamps, highlights, boxes, drawings) on top of PDF pages. To rewrite full paragraphs, convert PDF to Word first."
+      },
+      {
+        "q": "Need to black out Aadhaar or PAN numbers permanently?",
+        "a": "Use the dedicated Redact / Mask ID tool, which flattens pages so underlying text cannot be copied."
+      }
+    ],
+    "related": ["fill-pdf-form", "sign-watermark-pdf", "redact-aadhaar-pdf", "crop-pdf"]
+  },
+  {
+    "slug": "fill-pdf-form",
+    "toolId": "fill-form",
+    "priority": "0.80",
+    "category": "Edit & Forms",
+    "title": "Fill PDF Forms Free (Auto-Detect & Flatten, No Upload) — OwnDocs",
+    "description": "Auto-detect fillable AcroForm text inputs, checkboxes, and dropdowns inside PDFs, fill them privately in your browser, and flatten before submitting.",
+    "keywords": "fill pdf form free no upload, fillable pdf editor browser, flatten pdf form offline, acroform filler free",
+    "h1": "Fill & Flatten PDF Forms Locally",
+    "intro": "Upload any fillable PDF form (application, visa, tax, or college form) to detect its text fields, checkboxes, and dropdowns automatically — fill and flatten safely offline.",
+    "bullets": [
+      "Auto-detects AcroForm text inputs, checkboxes, and dropdown menus",
+      "Optional flatten step locks answers so portals cannot accidentally clear them",
+      "100% browser-based — personal form data never touches a server",
+      "Saves cleanly with your chosen filename"
+    ],
+    "faqs": [
+      {
+        "q": "Why should I flatten a filled PDF form?",
+        "a": "Flattening permanently bakes your typed values into the page so older PDF viewers and government upload portals display them accurately."
+      },
+      {
+        "q": "What if my PDF has no fillable fields?",
+        "a": "Switch to Edit PDF to place text stamps and signatures manually on top of any flat PDF."
+      }
+    ],
+    "related": ["edit-pdf", "sign-watermark-pdf", "compress-pdf", "redact-aadhaar-pdf"]
+  },
+  {
+    "slug": "crop-pdf",
+    "toolId": "crop",
+    "priority": "0.80",
+    "category": "Edit & Forms",
+    "title": "Crop PDF Margins Free & Losslessly (No Upload) — OwnDocs",
+    "description": "Trim white borders and unwanted margins from PDF pages losslessly using CropBox preview on one page or the entire document. Zero uploads, zero quality loss.",
+    "keywords": "crop pdf margins free no upload, trim pdf pages browser, pdf cropbox editor, remove white borders pdf",
+    "h1": "Crop PDF Margins Losslessly",
+    "intro": "Shave excess white borders or header/footer clutter off PDF documents without re-rendering text — live CropBox preview lets you apply trims to one page or every page.",
+    "bullets": [
+      "Lossless PDF CropBox adjustment preserves crisp vector text",
+      "Live preview overlay so you see exact cut lines before exporting",
+      "Apply margin crop to the current page or all pages at once",
+      "Zero uploads and instant Download Save As dialog"
+    ],
+    "faqs": [
+      {
+        "q": "Does cropping reduce PDF text sharpness?",
+        "a": "No — adjusting the PDF CropBox keeps vector fonts and graphics completely sharp at original resolution."
+      },
+      {
+        "q": "Does cropping permanently erase hidden content outside the crop?",
+        "a": "CropBox hides outer margins visually. For permanently removing sensitive data, use Redact / Mask ID which flattens pages to pixels."
+      }
+    ],
+    "related": ["edit-pdf", "merge-pdf", "redact-aadhaar-pdf", "compress-pdf"]
+  },
+  {
+    "slug": "sign-watermark-pdf",
+    "toolId": "pdf-mark",
+    "priority": "0.80",
+    "category": "Edit & Forms",
+    "title": "Sign PDF, Add Watermark & Page Numbers Free (EN & Telugu) — OwnDocs",
+    "description": "Add diagonal anti-misuse KYC watermarks, draw handwritten signatures, and stamp English or Telugu page number footers on PDFs locally with zero uploads.",
+    "keywords": "sign pdf free no upload, add watermark to pdf kyc, add page numbers to pdf, anti misuse aadhaar watermark pdf, telugu watermark pdf",
+    "h1": "Sign, Watermark & Number PDFs",
+    "intro": "Protect ID copies with diagonal anti-misuse watermarks (e.g., 'FOR SIM VERIFICATION ONLY'), place a handwritten signature, and add clean EN or Telugu page footers locally.",
+    "bullets": [
+      "Diagonal anti-misuse KYC watermarks with customizable opacity and text",
+      "Supports both English and Telugu Unicode watermark/footer rendering",
+      "Add clean page numbering footers across multi-page documents",
+      "Zero uploads — keep signed agreements and KYC PDFs private"
+    ],
+    "faqs": [
+      {
+        "q": "Why watermark Aadhaar or PAN copies?",
+        "a": "Adding the exact purpose and date across a copy reduces the risk of unauthorized reuse during rental, hotel, or SIM verification."
+      },
+      {
+        "q": "Can I also extract my signature as a transparent PNG?",
+        "a": "Yes — use the Signature Extractor PNG tool to lift a clean signature straight from a paper photo."
+      }
+    ],
+    "related": ["signature-maker-png", "redact-aadhaar-pdf", "edit-pdf", "id-card-a4-maker"]
+  },
+  {
+    "slug": "redact-aadhaar-pdf",
+    "toolId": "redact",
+    "priority": "0.85",
+    "category": "PDF Security",
+    "title": "Redact PDF & Mask Aadhaar / PAN Free (Flattened, No Upload) — OwnDocs",
+    "description": "Permanently blackout or pixelate sensitive Aadhaar numbers, PAN details, phone numbers, or bank info inside PDFs. Flattened safely in your browser with zero uploads.",
+    "keywords": "mask aadhaar pdf free no upload, redact pdf online private, hide first 8 digits aadhaar pdf, blackout sensitive pdf info, permanent pdf redaction",
+    "h1": "Permanently Redact & Mask IDs in PDF",
+    "intro": "Draw solid blackout or pixelate boxes over Aadhaar digits, PAN numbers, addresses, or bank account lines — pages are flattened on export so hidden text can never be selected or copied.",
+    "bullets": [
+      "Solid blackout and pixelate blur modes for sensitive fields",
+      "Flattens redacted pages so underlying PDF text cannot be extracted",
+      "Ideal for masked Aadhaar, PAN, salary slips, and KYC sharing",
+      "100% local in your browser — never upload raw ID cards online"
+    ],
+    "faqs": [
+      {
+        "q": "Is this safer than putting a black box in a regular PDF editor?",
+        "a": "Yes — regular overlay editors leave selectable text underneath. OwnDocs flattens redacted pages so covered digits are permanently gone."
+      },
+      {
+        "q": "Can I verify the output before sharing it?",
+        "a": "Always open the saved PDF and try selecting text over the blacked-out region to double check before sending."
+      }
+    ],
+    "related": ["strip-metadata", "sign-watermark-pdf", "id-card-a4-maker", "compare-pdf"]
+  },
+  {
+    "slug": "compare-pdf",
+    "toolId": "compare",
+    "priority": "0.80",
+    "category": "PDF Security",
+    "title": "Compare Two PDFs Side-by-Side Free (Visual + Text Diff) — OwnDocs",
+    "description": "Spot edits between two PDF versions with side-by-side page visual preview plus added and removed text diff directly in your browser. Zero uploads.",
+    "keywords": "compare two pdfs free no upload, pdf diff checker browser, spot changes between pdf versions, side by side pdf compare",
+    "h1": "Compare Two PDF Versions Side-by-Side",
+    "intro": "Check updated contracts, revised resumes, or exam syllabus updates by placing two PDFs side by side with an instant added/removed text difference summary.",
+    "bullets": [
+      "Synchronized side-by-side page preview of Document A vs Document B",
+      "Text extraction diff highlights added and removed lines quickly",
+      "Helpful for legal drafts, invoices, agreements, and resume revisions",
+      "100% local browser execution with zero file uploads"
+    ],
+    "faqs": [
+      {
+        "q": "Can it compare confidential contracts safely?",
+        "a": "Yes — neither PDF is transmitted over the network; all visual rendering and text comparison happen inside your browser."
+      },
+      {
+        "q": "Does text diff work on scanned image PDFs?",
+        "a": "Visual side-by-side comparison works on all PDFs, while line-by-line text diff requires selectable text inside the PDF."
+      }
+    ],
+    "related": ["edit-pdf", "pdf-to-word", "redact-aadhaar-pdf", "repair-pdf"]
+  },
+  {
+    "slug": "strip-metadata",
+    "toolId": "metadata",
+    "priority": "0.75",
+    "category": "PDF Security",
+    "title": "Remove EXIF, GPS & PDF Metadata Free (No Upload) — OwnDocs",
+    "description": "Inspect and wipe hidden GPS location, camera model, date taken, and PDF author/creator metadata tags privately inside your browser before sharing files.",
+    "keywords": "remove exif data free no upload, strip gps from photo browser, remove pdf metadata author, clean image privacy online",
+    "h1": "Inspect & Strip Hidden File Metadata",
+    "intro": "Before posting photos or sharing documents, inspect and remove hidden GPS coordinates, phone/camera serial info, and PDF author/creator tags directly in your browser.",
+    "bullets": [
+      "Inspects hidden EXIF/GPS/camera tags and PDF document properties",
+      "Re-encodes images cleanly to drop embedded tracking metadata",
+      "Clears PDF Title, Author, Subject, Creator, and Producer tags",
+      "Zero uploads — your original unstripped files stay untouched"
+    ],
+    "faqs": [
+      {
+        "q": "What metadata gets hidden inside phone photos?",
+        "a": "Standard smartphone JPGs often include exact GPS latitude/longitude, timestamp, phone make/model, and lens settings."
+      },
+      {
+        "q": "Will stripping metadata lower my photo resolution?",
+        "a": "Image pixel dimensions stay preserved while hidden EXIF/GPS tags are cleanly stripped out."
+      }
+    ],
+    "related": ["redact-aadhaar-pdf", "resize-image-kb", "compress-pdf", "compare-pdf"]
+  },
+  {
+    "slug": "resize-image-kb",
+    "toolId": "image",
+    "priority": "0.90",
+    "category": "Photo & Exam Studio",
+    "title": "Resize Image to Exact KB & px/cm Free (JPG/PNG/WebP) — OwnDocs",
+    "description": "Compress photos to exact 20 KB, 50 KB, or 100 KB limits, resize to custom Width x Height (px or cm), and convert between JPG, PNG, and WebP locally.",
+    "keywords": "resize image to 20kb 50kb free, compress photo exact kb no upload, resize image px cm indian exam, convert webp jpg png browser",
+    "h1": "Compress Images to Exact KB & Custom px/cm",
+    "intro": "Match strict online application photo and signature limits (e.g., 20 KB, 50 KB, 240×320 px, or 3.5×4.5 cm) and convert between JPG, PNG, and WebP right inside your browser.",
+    "bullets": [
+      "Target exact file size (KB) for SSC, UPSC, GATE, IBPS, and visa forms",
+      "Custom Width × Height resizing in pixels (px) or centimeters (cm at 300 DPI)",
+      "Instant format conversion between JPG, PNG, and WebP",
+      "Zero uploads and live output size verification before saving"
+    ],
+    "faqs": [
+      {
+        "q": "How do I hit a strict 20–50 KB exam portal range?",
+        "a": "Enter your target KB (for example 45 KB) and optional pixel/cm dimensions; Canvas iteratively compresses the photo until it fits safely under the ceiling."
+      },
+      {
+        "q": "Need both photo, signature, and PDF zipped for one exam?",
+        "a": "Try the Exam Combo ZIP tool for 1-tap SSC, GATE, UPSC, and Passport Seva preset bundles."
+      }
+    ],
+    "related": ["exam-photo-pack", "passport-photo-maker", "signature-maker-png", "strip-metadata"]
+  },
+  {
+    "slug": "passport-photo-maker",
+    "toolId": "passport",
+    "priority": "0.95",
+    "category": "Photo & Exam Studio",
+    "title": "Passport Photo Sheet Maker (2/4/6/8 Copies, 4x6 & A4) — OwnDocs",
+    "description": "Create print-ready 300 DPI passport photo sheets with 2, 4, 6, or 8 copies on 4x6 inch or A4 paper, India 35x45mm & US 2x2 sizes, plus optional Name + Date strip.",
+    "keywords": "passport photo sheet maker 4x6 free, 8 passport photos on 4x6 inch, india 35x45 mm passport photo online no upload, passport photo name and date strip ssc, printable passport pdf a4",
+    "h1": "Build 2, 4, 6 or 8 Passport Photo Sheets",
+    "intro": "Skip Photoshop and photo studios — arrange exact-millimeter India 35×45 mm, US 2×2\", or stamp photos in 2, 4, 6, or 8 copies on 4×6\" or A4 sheets at 300 DPI with optional exam Name + Date strips.",
+    "bullets": [
+      "Generate 2, 4, 6, or 8 print-ready copies on 4×6\" photo paper or A4",
+      "Exact mm presets: India 35×45 mm, US 2×2\", and Stamp 25×30 mm",
+      "Optional SSC / Railway / state exam Name + Date strip below each photo",
+      "Exports crisp 300 DPI JPG or printable PDF directly in your browser"
+    ],
+    "faqs": [
+      {
+        "q": "How do I remove my photo background offline?",
+        "a": "The free OwnDocs Android APK bundles ML Kit Selfie Segmentation for one-tap offline background removal, studio blue/white backgrounds, and Erase/Restore touchup brushes."
+      },
+      {
+        "q": "Will the print shop get the exact physical size?",
+        "a": "Yes — ask the shop to print the 4×6\" or A4 sheet at 100% scale (no fit-to-page) for exact millimeter dimensions."
+      }
+    ],
+    "related": ["exam-photo-pack", "resize-image-kb", "id-card-a4-maker", "signature-maker-png"]
+  },
+  {
+    "slug": "id-card-a4-maker",
+    "toolId": "idcard",
+    "priority": "0.85",
+    "category": "Photo & Exam Studio",
+    "title": "ID Card Front & Back on One A4 PDF (Exact ISO 7810 Size) — OwnDocs",
+    "description": "Place Aadhaar, PAN, Voter ID, or Driving License front and back images centered on one A4 PDF at exact ISO 7810 physical size (85.6x54 mm). Zero uploads.",
+    "keywords": "id card front and back on one a4 pdf, aadhaar card print layout a4 free, pan card front back one page, iso 7810 id card pdf no upload",
+    "h1": "Place ID Card Front & Back on One A4 Page",
+    "intro": "Stop awkwardly resizing ID photos in Word — drop front and back photos to generate a perfectly centered, true-scale ISO 7810 (85.6×54 mm) A4 print PDF locally.",
+    "bullets": [
+      "Exact ISO 7810 physical card size (85.6×54 mm) for Aadhaar, PAN, Voter ID & DL",
+      "Neatly centers both front and back sides on a single printable A4 sheet",
+      "Zero cloud uploads — raw ID card photos never leave your device",
+      "Pair with Redact / Mask ID or Sign & Watermark for safer KYC sharing"
+    ],
+    "faqs": [
+      {
+        "q": "Should I mask sensitive digits before printing or sharing?",
+        "a": "Yes — when sharing ID copies with third parties, add a purpose watermark or permanently mask digits with our Redact / Mask ID tool first."
+      },
+      {
+        "q": "Does it support both portrait and landscape captures?",
+        "a": "Upload cleanly cropped front and back photos and they are fitted accurately onto the true-scale card frames."
+      }
+    ],
+    "related": ["redact-aadhaar-pdf", "sign-watermark-pdf", "passport-photo-maker", "scan-to-pdf"]
+  },
+  {
+    "slug": "exam-photo-pack",
+    "toolId": "exampack",
+    "priority": "0.90",
+    "category": "Photo & Exam Studio",
+    "title": "SSC, GATE, UPSC & Passport Exam Photo ZIP Maker — OwnDocs",
+    "description": "One-tap preset bundles for SSC, GATE, UPSC, and Passport Seva — resize your photo, signature, and document PDF to portal limits and download one tidy ZIP locally.",
+    "keywords": "ssc photo signature resize zip, gate exam photo resize free, upsc photo signature size maker, indian exam application photo pack no upload",
+    "h1": "One-Tap Indian Exam Combo ZIP Packs",
+    "intro": "Select an exam preset (SSC, GATE, UPSC, or Passport Seva), drop your photo, signature, and certificate PDF, and download one ready-to-upload ZIP pack matched to common size limits.",
+    "bullets": [
+      "Built-in presets for SSC, GATE, UPSC, and Passport Seva applications",
+      "Handles photo, signature, and PDF sizing together in one workflow",
+      "Exports a cleanly named ZIP archive ready for form upload",
+      "Always verify the latest notification PDF for exact year-specific KB limits"
+    ],
+    "faqs": [
+      {
+        "q": "Are exam portal KB limits always identical every year?",
+        "a": "No — commissions occasionally update pixel or KB rules. Always cross-check your official exam notification and tweak sizes in Resize Image KB if needed."
+      },
+      {
+        "q": "Does it add Name + Date strips for SSC exams?",
+        "a": "Yes — use the Passport Photo Sheet tool to burn a crisp Name + Date strip below your photo before uploading."
+      }
+    ],
+    "related": ["passport-photo-maker", "resize-image-kb", "signature-maker-png", "age-calculator"]
+  },
+  {
+    "slug": "signature-maker-png",
+    "toolId": "signature",
+    "priority": "0.85",
+    "category": "Photo & Exam Studio",
+    "title": "Signature Background Remover (Transparent PNG, No Upload) — OwnDocs",
+    "description": "Convert a photo of your handwritten signature on white paper into a crisp, clean transparent PNG for PDFs, resumes, and online exam forms locally.",
+    "keywords": "signature background remover free no upload, make signature transparent png, handwritten signature to png online, clean signature exam form",
+    "h1": "Extract a Crisp Transparent Signature PNG",
+    "intro": "Snap a quick photo of your ink signature on plain paper and remove the paper background locally to produce a sharp transparent PNG ready for PDFs, resumes, and portals.",
+    "bullets": [
+      "Removes off-white paper shading into a clean alpha-transparent PNG",
+      "Works on black, blue, or dark gel pen signatures",
+      "Zero uploads — keep your handwritten signature strictly private",
+      "Drops cleanly into Sign PDF, Exam Combo ZIP, or Word documents"
+    ],
+    "faqs": [
+      {
+        "q": "How do I get the cleanest signature cutout?",
+        "a": "Photograph your signature on bright unlined white paper in even daylight with minimal shadows before running the extractor."
+      },
+      {
+        "q": "Can I compress the signature PNG under 20 KB?",
+        "a": "Yes — open the saved image in Exact-KB & Portal Resize to shrink it to exact KB and pixel requirements."
+      }
+    ],
+    "related": ["sign-watermark-pdf", "resize-image-kb", "exam-photo-pack", "passport-photo-maker"]
+  },
+  {
+    "slug": "qr-code-generator",
+    "toolId": "qr",
+    "priority": "0.90",
+    "category": "Everyday Utilities",
+    "title": "Free QR Code Generator with Logo, Colors & A4 Poster PDF — OwnDocs",
+    "description": "Generate custom Link, UPI Pay, Wi-Fi, WhatsApp, Contact vCard, and Text QR codes with custom colors, center logo upload, SVG/PNG export, and A4 poster PDF.",
+    "keywords": "free qr code generator with logo, qr code maker no expiry, wifi qr code generator, whatsapp qr code maker, vcard qr generator, printable a4 qr poster pdf",
+    "h1": "6-Mode QR Code Studio with Logo & Poster PDF",
+    "intro": "Create permanent, non-expiring static QR codes for Links, UPI payments, Wi-Fi logins, WhatsApp chats, Contact vCards, and plain text — styled with custom colors, logos, and print PDFs.",
+    "bullets": [
+      "6 modes: Link, UPI Pay, Wi-Fi, WhatsApp, Contact vCard, and Text",
+      "FG/BG color swatches, custom hex pickers, and center logo upload (auto-H ECC)",
+      "Optional bottom caption label for shop counters and flyers",
+      "Exports crisp PNG, scalable SVG, Copy PNG, or printable A4 Poster PDF"
+    ],
+    "faqs": [
+      {
+        "q": "Do these QR codes expire or track scans?",
+        "a": "Never — they are static QR codes generated locally in your browser with zero redirects, zero tracking, and no expiration date."
+      },
+      {
+        "q": "Why does error correction switch to H when I add a logo?",
+        "a": "Level H lets QR scanners recover up to 30% obscured area so your centered logo looks great while staying reliably scannable."
+      }
+    ],
+    "related": ["upi-qr-generator", "whatsapp-direct", "passport-photo-maker", "resume-builder"]
+  },
+  {
+    "slug": "upi-qr-generator",
+    "toolId": "qr",
+    "priority": "0.85",
+    "category": "Everyday Utilities",
+    "title": "Free UPI QR Code Generator (Printable Shop Standee A4 PDF) — OwnDocs",
+    "description": "Create custom static UPI payment QR codes (PhonePe, GPay, Paytm, BHIM compatible) with shop name caption, logo, custom colors, and printable A4 poster PDF locally.",
+    "keywords": "upi qr code generator free, create phonepe gpay qr code poster, printable upi payment qr a4 pdf, upi qr maker with shop name no login",
+    "h1": "Create Printable UPI Payment QR Codes",
+    "intro": "Build a clean, scannable UPI payment QR code that works across GPay, PhonePe, Paytm, and BHIM — add your shop or payee name caption, optional logo, and download an A4 print PDF.",
+    "bullets": [
+      "Standard NPCI upi://pay format compatible with major Indian UPI apps",
+      "Optional fixed amount, payee name, and custom bottom caption",
+      "Add your brand logo cleanly with automatic high error correction",
+      "Zero server uploads — your UPI ID is encoded directly inside your browser"
+    ],
+    "faqs": [
+      {
+        "q": "Does OwnDocs charge commission or route payments?",
+        "a": "No. The QR encodes your direct UPI VPA locally, so payments go straight from the customer's bank app to yours."
+      },
+      {
+        "q": "Should I test the printed QR before laminating?",
+        "a": "Yes — always scan the exported PNG or A4 PDF once with your UPI app to verify the exact payee name before printing."
+      }
+    ],
+    "related": ["qr-code-generator", "whatsapp-direct", "id-card-a4-maker", "resize-image-kb"]
+  },
+  {
+    "slug": "resume-builder",
+    "toolId": "resume",
+    "priority": "0.90",
+    "category": "Everyday Utilities",
+    "title": "Free ATS Resume Builder (No Login, Auto-Saved A4 PDF) — OwnDocs",
+    "description": "Create a clean, ATS-friendly single-page resume with live A4 preview, accent colors, local auto-save, and instant watermark-free PDF download. Zero sign-up required.",
+    "keywords": "free resume builder no login, ats friendly resume maker pdf free, fresher resume builder india no watermark, local resume builder",
+    "h1": "Quick ATS-Friendly Resume Builder",
+    "intro": "Write your fresher, student, or developer resume without hitting a surprise paywall at download — live A4 preview, local browser auto-save, and instant clean PDF export.",
+    "bullets": [
+      "No account, no subscription, and zero watermarks on download",
+      "Auto-saves your draft privately inside browser localStorage",
+      "Live A4 preview with subtle professional accent color options",
+      "Exports clean selectable-text PDF via pdf-lib"
+    ],
+    "faqs": [
+      {
+        "q": "Is my resume stored on any cloud server?",
+        "a": "No — your draft is saved only in your own browser localStorage so you can close the tab and resume editing later privately."
+      },
+      {
+        "q": "Want to compare two resume PDF versions?",
+        "a": "Use Compare Two PDFs to inspect added or removed lines between drafts side by side."
+      }
+    ],
+    "related": ["text-to-pdf", "word-counter", "compare-pdf", "compress-pdf"]
+  },
+  {
+    "slug": "age-calculator",
+    "toolId": "age",
+    "tab": "my-age",
+    "priority": "0.90",
+    "category": "Everyday Utilities",
+    "title": "Age Calculator (Exact Live Age, Exam Cutoff, Milestones & Zodiac) — OwnDocs",
+    "description": "Calculate exact age in years, months, days, and live HH:MM:SS clock. Includes next birthday & half-birthday countdown, 10,000-day milestones, zodiac, and SSC/UPSC eligibility.",
+    "keywords": "age calculator exact days live, exam age eligibility calculator ssc upsc, birthday countdown half birthday, 10000 days milestone calculator, age calculator telugu",
+    "h1": "Exact Age, Live Counter & Exam Cutoff Checker",
+    "intro": "Find your exact age down to the second, track your next birthday and half-birthday, explore life milestones and birth facts, and verify Indian exam age cutoffs instantly.",
+    "bullets": [
+      "Exact Years, Months, Days plus live pauseable HH:MM:SS clock with optional birth time",
+      "Totals in Months, Weeks, Days, Hours, Minutes, and Seconds",
+      "Next Birthday, Half-Birthday, Zodiac, Chinese Zodiac, Birthstone & 10k/15k/20k-day milestones",
+      "Built-in SSC CGL, UPSC, Railways, and custom min/max age cutoff checker"
+    ],
+    "faqs": [
+      {
+        "q": "How does it handle February 29 leap-day birthdays?",
+        "a": "On non-leap years it transparently adjusts milestone celebrations to 28 February and marks the adjustment clearly."
+      },
+      {
+        "q": "Can I compare ages of multiple people at once?",
+        "a": "Yes — switch to the Compare N People tab (or visit /age-comparison) to rank and compare any number of people."
+      }
+    ],
+    "related": ["age-comparison", "flames-calculator", "exam-photo-pack", "resume-builder"]
+  },
+  {
+    "slug": "age-comparison",
+    "toolId": "age",
+    "tab": "compare",
+    "priority": "0.85",
+    "category": "Everyday Utilities",
+    "title": "N-Person Age Comparison Calculator (Timeline, Matrix & PNG Card) — OwnDocs",
+    "description": "Compare the exact age of 2, 5, 10, or any number of people at once. Ranked leaderboard, birth-order timeline, average & median age, pairwise gap matrix, CSV & PNG export.",
+    "keywords": "age comparison calculator multiple people, compare ages family friends, age difference calculator n people, birth order timeline generator, pairwise age gap matrix",
+    "h1": "Compare Ages for Any Number of People",
+    "intro": "Add family members, friends, or teammates to sort everyone oldest to youngest, inspect exact gaps between any pair, calculate group average & median age, and export a shareable PNG card.",
+    "bullets": [
+      "Unlimited N-person list with optional private localStorage saving",
+      "Sorted Oldest → Youngest leaderboard with proportional birth-order timeline",
+      "Group stats (Max Span, Oldest, Average, Median) + 'When X turns Y' age table",
+      "Pairwise gap dropdown & matrix (≤ 6 people) plus Copy, CSV, and PNG Card export"
+    ],
+    "faqs": [
+      {
+        "q": "How many people can I compare at once?",
+        "a": "Any number — for groups of 6 or fewer it shows a compact pairwise matrix, and for larger groups it uses a clean two-person dropdown picker."
+      },
+      {
+        "q": "Can I share the comparison on WhatsApp?",
+        "a": "Yes — click PNG Card to download a clean dark summary card ready to share anywhere."
+      }
+    ],
+    "related": ["age-calculator", "flames-calculator", "whatsapp-direct", "qr-code-generator"]
+  },
+  {
+    "slug": "flames-calculator",
+    "toolId": "age",
+    "tab": "flames",
+    "priority": "0.85",
+    "category": "Everyday Utilities",
+    "title": "FLAMES Calculator Online (Step-by-Step Cancellation & PNG Card) — OwnDocs",
+    "description": "Play the classic FLAMES game (Friends, Love, Affection, Marriage, Enemies, Siblings) with transparent letter cancellation, 1-vs-many mode, local history, and shareable PNG cards.",
+    "keywords": "flames calculator online step by step, flames game name match, flames letter cancellation calculator, flames multiple names, flames shareable card",
+    "h1": "Classic FLAMES Match with Full Breakdown",
+    "intro": "Enter two names (or compare one name against a whole list) to run the classic school-time FLAMES game locally — complete with crossed-out shared letters and elimination steps.",
+    "bullets": [
+      "True 1-to-1 letter cancellation with visible crossed-out matching letters",
+      "Shows full elimination sequence (F L A M E S → Result) transparently",
+      "1-vs-Many batch mode, Swap button, and private local check history",
+      "Exports a clean dark shareable PNG result card (labeled for fun only)"
+    ],
+    "faqs": [
+      {
+        "q": "What happens if two names contain the exact same letters?",
+        "a": "When 0 letters remain after cancellation, OwnDocs handles the edge case cleanly instead of failing and defaults to Friends with an explanatory note."
+      },
+      {
+        "q": "Are names saved on a server?",
+        "a": "No — everything stays inside your browser, and optional recent history lives strictly in localStorage with a 1-tap Clear button."
+      }
+    ],
+    "related": ["age-comparison", "age-calculator", "whatsapp-direct", "word-counter"]
+  },
+  {
+    "slug": "word-counter",
+    "toolId": "text-utils",
+    "priority": "0.80",
+    "category": "Everyday Utilities",
+    "title": "Word Counter, Case Converter & Text Cleaner Free — OwnDocs",
+    "description": "Live word, character, no-spaces, line, and read-time counter with UPPERCASE, lowercase, Title Case, extra-space cleanup, duplicate line removal, and A-Z sorting.",
+    "keywords": "word counter free no ads, character counter online, title case converter, remove duplicate lines tool, clean extra spaces text, sort lines a-z",
+    "h1": "Word Counter & Quick Text Cleaner",
+    "intro": "Check exact word, character, and reading-time counts while writing essays, SOPs, or captions — plus one-click case conversion, whitespace cleanup, deduplication, and A–Z sorting.",
+    "bullets": [
+      "Live Words, Characters, No-Spaces, Lines, and estimated Read Time",
+      "UPPERCASE, lowercase, and Title Case conversions",
+      "Clean extra spaces, remove duplicate lines, and sort A–Z instantly",
+      "100% client-side with zero ads and one-tap Copy"
+    ],
+    "faqs": [
+      {
+        "q": "Is pasted text ever logged or sent to a server?",
+        "a": "Never — every count and transform executes immediately in browser memory."
+      },
+      {
+        "q": "Can I export formatted notes to PDF?",
+        "a": "Yes — paste your final text into Text / Markdown / HTML → PDF to generate a clean A4 PDF."
+      }
+    ],
+    "related": ["text-to-pdf", "resume-builder", "age-calculator", "qr-code-generator"]
+  },
+  {
+    "slug": "whatsapp-direct",
+    "toolId": "whatsapp",
+    "priority": "0.80",
+    "category": "Everyday Utilities",
+    "title": "WhatsApp Direct Message Without Saving Number Free — OwnDocs",
+    "description": "Send a WhatsApp message to any print shop, delivery driver, or office number immediately without cluttering your phone Contacts. Free and ad-free.",
+    "keywords": "whatsapp direct without saving number, send whatsapp message unsaved contact, open whatsapp chat link free, whatsapp print shop quick message",
+    "h1": "Message on WhatsApp Without Saving Contacts",
+    "intro": "Open a direct WhatsApp chat with any phone number (great for print shops, couriers, and quick office drops) without adding temporary contacts to your phonebook.",
+    "bullets": [
+      "Opens official wa.me chat links cleanly on mobile or WhatsApp Web",
+      "Pre-fill an optional starter message before opening the chat",
+      "Zero phone numbers logged or sent to any OwnDocs server",
+      "Works right alongside PDF Compress & Passport Photo exports"
+    ],
+    "faqs": [
+      {
+        "q": "Does OwnDocs store phone numbers I enter?",
+        "a": "No — numbers are formatted purely in your browser tab to generate a direct wa.me link."
+      },
+      {
+        "q": "Can I use WhatsApp Direct offline on Android?",
+        "a": "The OwnDocs Android APK includes WhatsApp Direct built in with a home-screen long-press shortcut (sending messages still needs WhatsApp and mobile data)."
+      }
+    ],
+    "related": ["qr-code-generator", "passport-photo-maker", "compress-pdf", "age-comparison"]
+  }
+]

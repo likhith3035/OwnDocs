@@ -13,128 +13,171 @@
     <priority>0.95</priority>
   </url>
   <url>
-    <loc>https://owndocsbylikhith.vercel.app/studio?tool=scan</loc>
+    <loc>https://owndocsbylikhith.vercel.app/merge-pdf</loc>
     <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.90</priority>
+  </url>
+  <url>
+    <loc>https://owndocsbylikhith.vercel.app/scan-to-pdf</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://owndocsbylikhith.vercel.app/studio?tool=office-pdf</loc>
+    <loc>https://owndocsbylikhith.vercel.app/compress-pdf</loc>
     <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.95</priority>
+  </url>
+  <url>
+    <loc>https://owndocsbylikhith.vercel.app/repair-pdf</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.80</priority>
+  </url>
+  <url>
+    <loc>https://owndocsbylikhith.vercel.app/pdf-to-word</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.90</priority>
+  </url>
+  <url>
+    <loc>https://owndocsbylikhith.vercel.app/word-to-pdf</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.90</priority>
+  </url>
+  <url>
+    <loc>https://owndocsbylikhith.vercel.app/images-to-pdf</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://owndocsbylikhith.vercel.app/studio?tool=edit-pdf</loc>
+    <loc>https://owndocsbylikhith.vercel.app/text-to-pdf</loc>
     <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.80</priority>
+  </url>
+  <url>
+    <loc>https://owndocsbylikhith.vercel.app/edit-pdf</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://owndocsbylikhith.vercel.app/studio?tool=fill-form</loc>
+    <loc>https://owndocsbylikhith.vercel.app/fill-pdf-form</loc>
     <lastmod>2026-12-30</lastmod>
-    <priority>0.8</priority>
+    <changefreq>monthly</changefreq>
+    <priority>0.80</priority>
   </url>
   <url>
-    <loc>https://owndocsbylikhith.vercel.app/studio?tool=compress</loc>
+    <loc>https://owndocsbylikhith.vercel.app/crop-pdf</loc>
     <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.80</priority>
+  </url>
+  <url>
+    <loc>https://owndocsbylikhith.vercel.app/sign-watermark-pdf</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.80</priority>
+  </url>
+  <url>
+    <loc>https://owndocsbylikhith.vercel.app/redact-aadhaar-pdf</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://owndocsbylikhith.vercel.app/studio?tool=convert</loc>
+    <loc>https://owndocsbylikhith.vercel.app/compare-pdf</loc>
     <lastmod>2026-12-30</lastmod>
-    <priority>0.85</priority>
+    <changefreq>monthly</changefreq>
+    <priority>0.80</priority>
   </url>
   <url>
-    <loc>https://owndocsbylikhith.vercel.app/studio?tool=crop</loc>
+    <loc>https://owndocsbylikhith.vercel.app/strip-metadata</loc>
     <lastmod>2026-12-30</lastmod>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://owndocsbylikhith.vercel.app/studio?tool=compare</loc>
-    <lastmod>2026-12-30</lastmod>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://owndocsbylikhith.vercel.app/studio?tool=text-pdf</loc>
-    <lastmod>2026-12-30</lastmod>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://owndocsbylikhith.vercel.app/studio?tool=repair</loc>
-    <lastmod>2026-12-30</lastmod>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://owndocsbylikhith.vercel.app/studio?tool=passport</loc>
-    <lastmod>2026-12-30</lastmod>
-    <priority>0.85</priority>
-  </url>
-  <url>
-    <loc>https://owndocsbylikhith.vercel.app/studio?tool=idcard</loc>
-    <lastmod>2026-12-30</lastmod>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://owndocsbylikhith.vercel.app/studio?tool=exampack</loc>
-    <lastmod>2026-12-30</lastmod>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://owndocsbylikhith.vercel.app/studio?tool=redact</loc>
-    <lastmod>2026-12-30</lastmod>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://owndocsbylikhith.vercel.app/studio?tool=signature</loc>
-    <lastmod>2026-12-30</lastmod>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://owndocsbylikhith.vercel.app/studio?tool=image</loc>
-    <lastmod>2026-12-30</lastmod>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://owndocsbylikhith.vercel.app/studio?tool=pdf-org</loc>
-    <lastmod>2026-12-30</lastmod>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://owndocsbylikhith.vercel.app/studio?tool=img-pdf</loc>
-    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
     <priority>0.75</priority>
   </url>
   <url>
-    <loc>https://owndocsbylikhith.vercel.app/studio?tool=pdf-mark</loc>
+    <loc>https://owndocsbylikhith.vercel.app/resize-image-kb</loc>
     <lastmod>2026-12-30</lastmod>
-    <priority>0.75</priority>
+    <changefreq>monthly</changefreq>
+    <priority>0.90</priority>
   </url>
   <url>
-    <loc>https://owndocsbylikhith.vercel.app/studio?tool=metadata</loc>
+    <loc>https://owndocsbylikhith.vercel.app/passport-photo-maker</loc>
     <lastmod>2026-12-30</lastmod>
-    <priority>0.75</priority>
+    <changefreq>monthly</changefreq>
+    <priority>0.95</priority>
   </url>
   <url>
-    <loc>https://owndocsbylikhith.vercel.app/studio?tool=qr</loc>
+    <loc>https://owndocsbylikhith.vercel.app/id-card-a4-maker</loc>
     <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://owndocsbylikhith.vercel.app/studio?tool=resume</loc>
+    <loc>https://owndocsbylikhith.vercel.app/exam-photo-pack</loc>
     <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.90</priority>
+  </url>
+  <url>
+    <loc>https://owndocsbylikhith.vercel.app/signature-maker-png</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://owndocsbylikhith.vercel.app/studio?tool=age</loc>
+    <loc>https://owndocsbylikhith.vercel.app/qr-code-generator</loc>
     <lastmod>2026-12-30</lastmod>
-    <priority>0.75</priority>
+    <changefreq>monthly</changefreq>
+    <priority>0.90</priority>
   </url>
   <url>
-    <loc>https://owndocsbylikhith.vercel.app/studio?tool=text-utils</loc>
+    <loc>https://owndocsbylikhith.vercel.app/upi-qr-generator</loc>
     <lastmod>2026-12-30</lastmod>
-    <priority>0.75</priority>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://owndocsbylikhith.vercel.app/studio?tool=whatsapp</loc>
+    <loc>https://owndocsbylikhith.vercel.app/resume-builder</loc>
     <lastmod>2026-12-30</lastmod>
-    <priority>0.75</priority>
+    <changefreq>monthly</changefreq>
+    <priority>0.90</priority>
+  </url>
+  <url>
+    <loc>https://owndocsbylikhith.vercel.app/age-calculator</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.90</priority>
+  </url>
+  <url>
+    <loc>https://owndocsbylikhith.vercel.app/age-comparison</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://owndocsbylikhith.vercel.app/flames-calculator</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://owndocsbylikhith.vercel.app/word-counter</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.80</priority>
+  </url>
+  <url>
+    <loc>https://owndocsbylikhith.vercel.app/whatsapp-direct</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.80</priority>
   </url>
 </urlset>

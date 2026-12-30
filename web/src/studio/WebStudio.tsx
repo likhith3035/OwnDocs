@@ -32,6 +32,12 @@ import {
   X,
 } from '@phosphor-icons/react';
 import type { Lang } from '../data/site';
+import {
+  applySeoMeta,
+  findSeoRouteByPath,
+  getPrimaryRouteForTool,
+  SITE_ORIGIN,
+} from '../data/seoRoutes';
 import { LiveDot } from '../components/LiveDot';
 import { SaveAsModal } from './SaveAsModal';
 import { searchTools, type SearchableTool } from './smartSearch';
@@ -423,7 +429,9 @@ const VALID_IDS = new Set<string>(TOOLS.map((t) => t.id));
 function readInitialTool(): ToolId | null {
   if (typeof window === 'undefined') return null;
   const param = new URLSearchParams(window.location.search).get('tool');
-  return param && VALID_IDS.has(param) ? (param as ToolId) : null;
+  if (param && VALID_IDS.has(param)) return param as ToolId;
+  const seo = findSeoRouteByPath(window.location.pathname);
+  return seo?.toolId && VALID_IDS.has(seo.toolId) ? (seo.toolId as ToolId) : null;
 }
 
 interface WebStudioProps {
@@ -445,12 +453,40 @@ export default function WebStudio({ lang, setLang, onExit }: WebStudioProps) {
     return () => registerSaveHandler(null);
   }, []);
 
-  // Keep URL synced with active tool (?tool=...)
+  // Keep clean SEO URL + meta tags synced with active tool
   useEffect(() => {
-    const url = new URL(window.location.href);
-    if (activeId) url.searchParams.set('tool', activeId);
-    else url.searchParams.delete('tool');
-    window.history.replaceState({}, '', `${url.pathname}${url.search}`);
+    const currentRoute = findSeoRouteByPath(window.location.pathname);
+    if (activeId) {
+      const currentTab = new URLSearchParams(window.location.search).get('tab');
+      const targetRoute =
+        currentRoute && currentRoute.toolId === activeId
+          ? currentRoute
+          : getPrimaryRouteForTool(activeId, currentTab ?? undefined);
+      if (targetRoute) {
+        const nextSearch =
+          targetRoute.slug === 'age-calculator' && currentTab === 'dates' ? '?tab=dates' : '';
+        if (window.location.pathname !== `/${targetRoute.slug}` || window.location.search !== nextSearch) {
+          window.history.replaceState({}, '', `/${targetRoute.slug}${nextSearch}`);
+        }
+        applySeoMeta({
+          title: targetRoute.title,
+          description: targetRoute.description,
+          canonicalUrl: `${SITE_ORIGIN}/${targetRoute.slug}`,
+        });
+      }
+    } else {
+      const hubRoute = findSeoRouteByPath('/studio');
+      if (window.location.pathname !== '/studio' || window.location.search) {
+        window.history.replaceState({}, '', '/studio');
+      }
+      if (hubRoute) {
+        applySeoMeta({
+          title: hubRoute.title,
+          description: hubRoute.description,
+          canonicalUrl: `${SITE_ORIGIN}/studio`,
+        });
+      }
+    }
   }, [activeId]);
 
   // Ctrl+K / / focuses smart search when on the All-Tools hub

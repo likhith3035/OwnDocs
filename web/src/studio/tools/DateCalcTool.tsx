@@ -14,6 +14,12 @@ import {
   X,
 } from '@phosphor-icons/react';
 import type { Lang } from '../../data/site';
+import {
+  applySeoMeta,
+  findSeoRouteByPath,
+  getPrimaryRouteForTool,
+  SITE_ORIGIN,
+} from '../../data/seoRoutes';
 import { downloadBlob } from '../utils';
 import {
   addDaysLocal,
@@ -71,6 +77,10 @@ function readInitialTab(): TabId {
   if (typeof window === 'undefined') return 'my-age';
   const t = new URLSearchParams(window.location.search).get('tab');
   if (t === 'compare' || t === 'flames' || t === 'dates' || t === 'my-age') return t;
+  const routeTab = findSeoRouteByPath(window.location.pathname)?.tab;
+  if (routeTab === 'compare' || routeTab === 'flames' || routeTab === 'dates' || routeTab === 'my-age') {
+    return routeTab;
+  }
   return 'my-age';
 }
 
@@ -110,12 +120,24 @@ export function DateCalcTool({ lang }: { lang: Lang }) {
   const today = useMemo(() => todayIsoLocal(), []);
   const [tab, setTab] = useState<TabId>(readInitialTab);
 
-  // Sync ?tab= query param cleanly
+  // Sync clean SEO slug for age tabs (/age-calculator, /age-comparison, /flames-calculator)
   useEffect(() => {
-    const url = new URL(window.location.href);
-    if (tab === 'my-age') url.searchParams.delete('tab');
-    else url.searchParams.set('tab', tab);
-    window.history.replaceState({}, '', url.pathname + url.search);
+    const targetRoute =
+      tab === 'compare'
+        ? getPrimaryRouteForTool('age', 'compare')
+        : tab === 'flames'
+          ? getPrimaryRouteForTool('age', 'flames')
+          : getPrimaryRouteForTool('age', 'my-age');
+    if (!targetRoute) return;
+    const nextUrl = tab === 'dates' ? '/age-calculator?tab=dates' : `/${targetRoute.slug}`;
+    if (`${window.location.pathname}${window.location.search}` !== nextUrl) {
+      window.history.replaceState({}, '', nextUrl);
+    }
+    applySeoMeta({
+      title: targetRoute.title,
+      description: targetRoute.description,
+      canonicalUrl: `${SITE_ORIGIN}/${targetRoute.slug}`,
+    });
   }, [tab]);
 
   const tabs: Array<{ id: TabId; icon: typeof CalendarBlank; en: string; te: string }> = [
