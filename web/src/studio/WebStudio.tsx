@@ -355,12 +355,35 @@ const TOOLS: ToolDef[] = [
     id: 'age',
     group: 'utility',
     icon: CalendarBlank,
-    labelEn: 'Age & Date Eligibility',
-    labelTe: 'వయస్సు & తేదీ లెక్కింపు',
-    descEn: 'Exact age as of any exam cutoff date plus date add/subtract calculator.',
-    descTe: 'పరీక్ష కటాఫ్ తేదీ నాటికి ఖచ్చితమైన వయస్సు (సంవత్సరాలు, నెలలు, రోజులు).',
-    tag: 'EXAMS',
-    keywords: ['age', 'date', 'dob', 'cutoff', 'eligibility', 'ssc', 'upsc', 'days'],
+    labelEn: 'Age, Compare & FLAMES',
+    labelTe: 'వయస్సు, పోలిక & FLAMES',
+    descEn: 'Live even age, milestones, N-person age comparison, FLAMES game, exam cutoff & working days.',
+    descTe: 'లైవ్ వయస్సు, N మంది పోలిక, FLAMES గేమ్, పరీక్ష కటాఫ్ & పని దినాల లెక్కింపు.',
+    tag: '4-IN-1',
+    keywords: [
+      'age',
+      'date',
+      'dob',
+      'cutoff',
+      'eligibility',
+      'ssc',
+      'upsc',
+      'days',
+      'compare',
+      'age gap',
+      'family',
+      'flames',
+      'love',
+      'friends',
+      'marriage',
+      'zodiac',
+      'birthday',
+      'half birthday',
+      'milestone',
+      'working days',
+      'retirement',
+      'leap year',
+    ],
   },
   {
     id: 'text-utils',
@@ -825,7 +848,7 @@ export default function WebStudio({ lang, setLang, onExit }: WebStudioProps) {
         </AnimatePresence>
       </main>
 
-      {/* Global pre-save filename dialog for all 22 tools */}
+      {/* Global pre-save filename dialog for all 25 tools */}
       <SaveAsModal lang={lang} request={saveRequest} onClose={() => setSaveRequest(null)} />
     </div>
   );
