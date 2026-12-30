@@ -1,8 +1,9 @@
 {
-  "name": "OwnDocs",
+  "name": "OwnDocs Studio",
   "short_name": "OwnDocs",
-  "description": "Free, offline-first Android document scanner, exact-KB PDF compressor, .docx editor, and passport photo studio by Kami Likhith.",
-  "start_url": "/",
+  "description": "Free, offline-first document scanner, exact-KB PDF compressor, .docx editor, and passport photo studio by Kami Likhith.",
+  "start_url": "/studio",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#0A0A0C",
   "theme_color": "#0A0A0C",
@@ -23,5 +24,11 @@
       "type": "image/png",
       "purpose": "any maskable"
     }
+  ],
+  "shortcuts": [
+    { "name": "Compress PDF", "url": "/studio?tool=compress" },
+    { "name": "Passport Sheet", "url": "/studio?tool=passport" },
+    { "name": "ID Card A4", "url": "/studio?tool=idcard" },
+    { "name": "Redact ID", "url": "/studio?tool=redact" }
   ]
 }

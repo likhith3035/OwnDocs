@@ -5,7 +5,7 @@ import { ArrowDown, ArrowUp, ArrowClockwise, Check, DownloadSimple, FileZip, Tra
 import type { Lang } from '../../data/site';
 import { FileDrop } from '../FileDrop';
 import { pdfjsLib, renderPdfPageToDataUrl } from '../pdfWorker';
-import { baseName, downloadBlob, formatBytes } from '../utils';
+import { baseName, canvasToBlob, downloadBlob, formatBytes } from '../utils';
 
 type SubMode = 'merge' | 'split';
 
@@ -182,6 +182,65 @@ export function PdfOrganizeTool({ lang }: { lang: Lang }) {
     }
   };
 
+  const exportStitchedImage = async () => {
+    if (!splitBytes || !splitFile || selectedPages.length === 0) return;
+    setBusy(true);
+    setError(null);
+    setStatus(lang === 'en' ? 'Stitching pages vertically...' : 'పేజీలను ఒకే ఫోటోగా కలుపుతున్నాము...');
+    try {
+      const pdfDoc = await pdfjsLib.getDocument({ data: splitBytes.slice(0) }).promise;
+      const canvases: HTMLCanvasElement[] = [];
+      let maxW = 0;
+      let totalH = 0;
+      const gap = 16;
+
+      for (const sel of selectedPages) {
+        const page = await pdfDoc.getPage(sel.num);
+        const vp = page.getViewport({ scale: 1.6, rotation: sel.rotation });
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.floor(vp.width));
+        c.height = Math.max(1, Math.floor(vp.height));
+        const ctx = c.getContext('2d')!;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, c.width, c.height);
+        await page.render({ canvas: c, canvasContext: ctx, viewport: vp }).promise;
+        canvases.push(c);
+        if (c.width > maxW) maxW = c.width;
+        totalH += c.height;
+      }
+
+      totalH += gap * Math.max(0, canvases.length - 1);
+      // Respect browser canvas max height safely
+      const maxCanvasH = 16000;
+      const scale = totalH > maxCanvasH ? maxCanvasH / totalH : 1;
+
+      const out = document.createElement('canvas');
+      out.width = Math.max(1, Math.round(maxW * scale));
+      out.height = Math.max(1, Math.round(totalH * scale));
+      const octx = out.getContext('2d')!;
+      octx.fillStyle = '#f4f4f5';
+      octx.fillRect(0, 0, out.width, out.height);
+
+      let y = 0;
+      for (const c of canvases) {
+        const dw = Math.round(c.width * scale);
+        const dh = Math.round(c.height * scale);
+        octx.drawImage(c, Math.round((out.width - dw) / 2), y, dw, dh);
+        y += dh + Math.round(gap * scale);
+      }
+
+      const ext = imgFmt === 'image/png' ? 'png' : 'jpg';
+      const blob = await canvasToBlob(out, imgFmt, 0.9);
+      downloadBlob(blob, `${baseName(splitFile.name)}_stitched_${selectedPages.length}p.${ext}`);
+      setStatus(lang === 'en' ? `Stitched ${selectedPages.length} pages into one image.` : `${selectedPages.length} పేజీలను ఒకే ఫోటోగా సేవ్ చేసాము.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Stitch failed.');
+      setStatus(null);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="space-y-5">
       <div className="inline-flex rounded-full border border-zinc-800 bg-[#111113] p-1 text-xs">
@@ -338,6 +397,15 @@ export function PdfOrganizeTool({ lang }: { lang: Lang }) {
                   ))}
                 </div>
                 <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={busy || selectedPages.length < 2}
+                    onClick={exportStitchedImage}
+                    className="inline-flex h-10 items-center gap-2 rounded-full border border-zinc-700 bg-zinc-900 px-4 text-xs font-medium text-zinc-100 hover:bg-zinc-800 disabled:opacity-50"
+                  >
+                    <DownloadSimple size={15} />
+                    <span>{lang === 'en' ? 'Long Image' : 'పొడవు ఫోటో'}</span>
+                  </button>
                   <button
                     type="button"
                     disabled={busy || selectedPages.length === 0}

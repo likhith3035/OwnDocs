@@ -1,29 +1,57 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeft,
+  ArrowsInSimple,
   DownloadSimple,
+  EyeSlash,
   FileImage,
   FilePdf,
+  FileZip,
   IdentificationBadge,
+  IdentificationCard,
   PenNib,
+  QrCode,
   Scissors,
+  ShieldCheck,
+  Signature,
   WhatsappLogo,
   WifiSlash,
 } from '@phosphor-icons/react';
 import type { Lang } from '../data/site';
 import { LiveDot } from '../components/LiveDot';
+import { PdfCompressTool } from './tools/PdfCompressTool';
 import { ImageTool } from './tools/ImageTool';
 import { PassportTool } from './tools/PassportTool';
+import { IdCardTool } from './tools/IdCardTool';
+import { ExamPackTool } from './tools/ExamPackTool';
+import { RedactTool } from './tools/RedactTool';
+import { SignatureTool } from './tools/SignatureTool';
 import { PdfOrganizeTool } from './tools/PdfOrganizeTool';
 import { ImagesToPdfTool } from './tools/ImagesToPdfTool';
 import { PdfMarkupTool } from './tools/PdfMarkupTool';
+import { MetadataTool } from './tools/MetadataTool';
+import { QrTool } from './tools/QrTool';
 import { WhatsAppTool } from './tools/WhatsAppTool';
 
-type ToolId = 'image' | 'passport' | 'pdf-org' | 'img-pdf' | 'pdf-mark' | 'whatsapp';
+type ToolId =
+  | 'compress'
+  | 'image'
+  | 'passport'
+  | 'idcard'
+  | 'exampack'
+  | 'redact'
+  | 'signature'
+  | 'pdf-org'
+  | 'img-pdf'
+  | 'pdf-mark'
+  | 'metadata'
+  | 'qr'
+  | 'whatsapp';
 
 const TOOLS: Array<{
   id: ToolId;
+  group: 'pdf' | 'photo' | 'utility';
   icon: typeof FileImage;
   labelEn: string;
   labelTe: string;
@@ -32,60 +60,144 @@ const TOOLS: Array<{
   tag: string;
 }> = [
   {
-    id: 'image',
-    icon: FileImage,
-    labelEn: 'Exact-KB & Resize',
-    labelTe: 'Exact-KB & సైజ్',
-    descEn: 'Compress images to target KB, convert JPG/PNG/WebP, or set exact Width × Height (px / cm).',
-    descTe: 'ఫోటోలను ఖచ్చితమైన KB కి తగ్గించి JPG/PNG/WebP లేదా కస్టమ్ px/cm సైజుకు మార్చండి.',
-    tag: 'CANVAS',
-  },
-  {
-    id: 'passport',
-    icon: IdentificationBadge,
-    labelEn: 'Passport Sheet',
-    labelTe: 'పాస్‌పోర్ట్ షీట్',
-    descEn: 'Create exact-millimeter 2, 4, 6, or 8 copy sheets on 4×6" or A4 paper with Name + Date strip.',
-    descTe: '4×6" లేదా A4 పేపర్‌పై 2, 4, 6 లేదా 8 పాస్‌పోర్ట్ ఫోటో కాపీలను పేరు + తేదీతో తయారు చేయండి.',
-    tag: '300 DPI',
+    id: 'compress',
+    group: 'pdf',
+    icon: ArrowsInSimple,
+    labelEn: 'Compress PDF',
+    labelTe: 'PDF సైజ్ తగ్గించు',
+    descEn: 'Shrink PDFs with Extreme, Balanced, Print HQ, or Exact Target KB + Grayscale Boost.',
+    descTe: 'Extreme, Balanced, Print HQ లేదా Exact KB ద్వారా PDF సైజ్ తగ్గించండి.',
+    tag: 'EXACT KB',
   },
   {
     id: 'pdf-org',
+    group: 'pdf',
     icon: Scissors,
-    labelEn: 'Merge / Split PDF',
+    labelEn: 'Merge / Split / Stitch',
     labelTe: 'PDF కలపండి / విభజించు',
-    descEn: 'Losslessly merge PDFs, pick pages visually, rotate 90°, extract PDF, or export images ZIP.',
-    descTe: 'PDFలను కలపండి, పేజీలను ఎంచుకుని వేరు చేయండి, రొటేట్ చేయండి లేదా ఫోటోల ZIP చేయండి.',
+    descEn: 'Losslessly merge PDFs, pick pages visually, rotate 90°, export ZIP, or stitch into one long image.',
+    descTe: 'PDFలు కలపండి, వేరు చేయండి, రొటేట్ చేయండి లేదా ఒకే పొడవు ఫోటోగా చేయండి.',
     tag: 'PDF-LIB',
   },
   {
     id: 'img-pdf',
+    group: 'pdf',
     icon: FilePdf,
     labelEn: 'Images → PDF / N-Up',
     labelTe: 'ఫోటోలు → PDF',
-    descEn: 'Combine multiple photos into one clean PDF with reorder and 1/2/4/6 per sheet (N-Up) layout.',
-    descTe: 'పలు ఫోటోలను ఒక్క PDF గా మార్చండి — పేజీకి 1, 2, 4 లేదా 6 ఫోటోల ప్రింట్ సేవర్.',
+    descEn: 'Combine & reorder images into A4/Letter PDF with 1, 2, 4, or 6 per sheet print saver.',
+    descTe: 'ఫోటోలను PDF గా మార్చండి — పేజీకి 1, 2, 4 లేదా 6 ప్రింట్ సేవర్.',
     tag: 'N-UP',
   },
   {
     id: 'pdf-mark',
+    group: 'pdf',
     icon: PenNib,
     labelEn: 'Sign & Watermark',
     labelTe: 'సంతకం & వాటర్‌మార్క్',
-    descEn: 'Add diagonal anti-misuse watermarks, draw your signature, and stamp EN/తెలుగు page footers.',
-    descTe: 'వాటర్‌మార్క్, మీ చేతి సంతకం మరియు తెలుగు/ఇంగ్లీష్ పేజీ నంబర్ ఫుటర్లను PDF పై వేయండి.',
+    descEn: 'Stamp diagonal watermarks, draw your signature, and add EN/తెలుగు page-number footers.',
+    descTe: 'వాటర్‌మార్క్, సంతకం మరియు తెలుగు/ఇంగ్లీష్ పేజీ నంబర్ ఫుటర్లు వేయండి.',
     tag: 'UNICODE',
   },
   {
+    id: 'image',
+    group: 'photo',
+    icon: FileImage,
+    labelEn: 'Exact-KB & Resize',
+    labelTe: 'Exact-KB & సైజ్',
+    descEn: 'Compress images to target KB, convert JPG/PNG/WebP, or set exact Width × Height (px / cm).',
+    descTe: 'ఫోటోలను ఖచ్చితమైన KB కి తగ్గించి JPG/PNG/WebP లేదా px/cm సైజుకు మార్చండి.',
+    tag: 'CANVAS',
+  },
+  {
+    id: 'passport',
+    group: 'photo',
+    icon: IdentificationBadge,
+    labelEn: 'Passport Sheet',
+    labelTe: 'పాస్‌పోర్ట్ షీట్',
+    descEn: 'Exact-mm 2, 4, 6, or 8 copy sheets on 4×6" or A4 paper with Name + Date exam strip.',
+    descTe: '4×6" లేదా A4 షీట్‌పై 2, 4, 6 లేదా 8 పాస్‌పోర్ట్ ఫోటో కాపీలు.',
+    tag: '300 DPI',
+  },
+  {
+    id: 'idcard',
+    group: 'photo',
+    icon: IdentificationCard,
+    labelEn: 'ID Card Front+Back',
+    labelTe: 'ID కార్డ్ రెండు వైపులా',
+    descEn: 'Place front & back ID photos at real ISO 7810 (85.6×54 mm) size centered on A4.',
+    descTe: 'ID కార్డ్ ముందు & వెనుక ఫోటోలను ఒకే A4 పేజీపై నిజమైన సైజులో అమర్చండి.',
+    tag: 'ISO 7810',
+  },
+  {
+    id: 'exampack',
+    group: 'photo',
+    icon: FileZip,
+    labelEn: 'Exam Combo ZIP',
+    labelTe: 'ఎగ్జామ్ కాంబో ZIP',
+    descEn: '1-tap SSC, GATE, UPSC & Passport Seva packs — photo, sign & PDF zipped to exact limits.',
+    descTe: 'SSC, GATE, UPSC & Passport కోసం ఫోటో, సంతకం & PDF ఒకే ZIP లో.',
+    tag: 'PRESETS',
+  },
+  {
+    id: 'redact',
+    group: 'utility',
+    icon: EyeSlash,
+    labelEn: 'Redact / Mask ID',
+    labelTe: 'ID వివరాలు దాచండి',
+    descEn: 'Draw permanent blackout or pixelate boxes over Aadhaar, PAN, or private numbers.',
+    descTe: 'ఆధార్, PAN లేదా ఫోన్ నంబర్లను ఎవరూ చూడకుండా శాశ్వతంగా బ్లాక్ చేయండి.',
+    tag: 'FLATTENED',
+  },
+  {
+    id: 'signature',
+    group: 'utility',
+    icon: Signature,
+    labelEn: 'Signature Extractor',
+    labelTe: 'సంతకం PNG',
+    descEn: 'Convert a pen signature photo on notebook paper into a crisp transparent PNG.',
+    descTe: 'కాగితంపై ఉన్న సంతకాన్ని పారదర్శక PNG గా మార్చండి.',
+    tag: 'PNG',
+  },
+  {
+    id: 'metadata',
+    group: 'utility',
+    icon: ShieldCheck,
+    labelEn: 'Strip Metadata',
+    labelTe: 'మెటాడేటా తొలగించు',
+    descEn: 'Inspect and wipe hidden GPS, camera, EXIF, and PDF author/creator metadata.',
+    descTe: 'ఫోటోలు & PDFలలో ఉన్న GPS, కెమెరా మరియు రచయిత వివరాలను తొలగించండి.',
+    tag: 'PRIVACY',
+  },
+  {
+    id: 'qr',
+    group: 'utility',
+    icon: QrCode,
+    labelEn: 'QR Code Maker',
+    labelTe: 'QR కోడ్',
+    descEn: 'Generate offline PNG/SVG QR codes for resumes, links, emails, or UPI IDs.',
+    descTe: 'లింక్‌లు, రెజ్యూమే లేదా UPI కోసం ఆఫ్‌లైన్ PNG/SVG QR కోడ్‌లు.',
+    tag: 'SVG / PNG',
+  },
+  {
     id: 'whatsapp',
+    group: 'utility',
     icon: WhatsappLogo,
     labelEn: 'WhatsApp Direct',
     labelTe: 'WhatsApp డైరెక్ట్',
-    descEn: 'Start a WhatsApp chat with any print-shop or office number without saving it to Contacts.',
+    descEn: 'Start a WhatsApp chat with any print-shop or office number without saving contacts.',
     descTe: 'నంబర్ సేవ్ చేయకుండానే నేరుగా WhatsApp చాట్ తెరవండి.',
     tag: 'UTILITY',
   },
 ];
+
+const VALID_IDS = new Set<string>(TOOLS.map((t) => t.id));
+
+function readInitialTool(): ToolId {
+  if (typeof window === 'undefined') return 'compress';
+  const param = new URLSearchParams(window.location.search).get('tool');
+  return param && VALID_IDS.has(param) ? (param as ToolId) : 'compress';
+}
 
 interface WebStudioProps {
   lang: Lang;
@@ -94,12 +206,23 @@ interface WebStudioProps {
 }
 
 export default function WebStudio({ lang, setLang, onExit }: WebStudioProps) {
-  const [activeId, setActiveId] = useState<ToolId>('image');
+  const [activeId, setActiveId] = useState<ToolId>(readInitialTool);
   const active = TOOLS.find((t) => t.id === activeId) ?? TOOLS[0];
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    url.searchParams.set('tool', activeId);
+    window.history.replaceState({}, '', `${url.pathname}${url.search}`);
+  }, [activeId]);
+
+  const groups: Array<{ id: 'pdf' | 'photo' | 'utility'; en: string; te: string }> = [
+    { id: 'pdf', en: 'PDF Tools', te: 'PDF టూల్స్' },
+    { id: 'photo', en: 'Photo & Exam', te: 'ఫోటో & పరీక్షలు' },
+    { id: 'utility', en: 'Privacy & Utility', te: 'ప్రైవసీ & ఇతర' },
+  ];
 
   return (
     <div className="min-h-[100dvh] bg-[#0A0A0C] text-zinc-100">
-      {/* Studio Topbar */}
       <header className="sticky top-0 z-40 border-b border-zinc-800/80 bg-[#0A0A0C]/90 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
@@ -123,7 +246,7 @@ export default function WebStudio({ lang, setLang, onExit }: WebStudioProps) {
           <div className="flex items-center gap-2.5">
             <span className="hidden items-center gap-1.5 rounded-full border border-zinc-800 bg-zinc-900/50 px-3 py-1 font-mono text-[11px] text-zinc-400 md:inline-flex">
               <WifiSlash size={13} className="text-emerald-400" />
-              <span>{lang === 'en' ? 'Local browser processing' : 'బ్రౌజర్‌లోనే ప్రాసెస్'}</span>
+              <span>{lang === 'en' ? 'Zero uploads · Local tab' : 'బ్రౌజర్‌లోనే ప్రాసెస్'}</span>
             </span>
 
             <div className="inline-flex items-center rounded-full border border-zinc-800 bg-zinc-900/70 p-0.5 text-xs">
@@ -166,17 +289,15 @@ export default function WebStudio({ lang, setLang, onExit }: WebStudioProps) {
 
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          {/* Tool Navigation Rail */}
           <aside className="lg:col-span-3">
             <div className="mb-4 flex items-center gap-2 text-xs text-zinc-400">
               <LiveDot />
-              <span>
-                {lang === 'en' ? 'Files never leave this tab' : 'ఫైళ్లు ఎక్కడికీ అప్‌లోడ్ కావు'}
-              </span>
+              <span>{lang === 'en' ? '13 local tools · Files stay here' : '13 ఆఫ్‌లైన్ టూల్స్'}</span>
             </div>
 
+            {/* Mobile horizontal strip */}
             <nav
-              className="flex gap-1.5 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible lg:pb-0"
+              className="flex gap-1.5 overflow-x-auto pb-2 lg:hidden"
               aria-label="Web Studio Tools"
             >
               {TOOLS.map((tool) => {
@@ -187,35 +308,67 @@ export default function WebStudio({ lang, setLang, onExit }: WebStudioProps) {
                     key={tool.id}
                     type="button"
                     onClick={() => setActiveId(tool.id)}
-                    className={`relative flex shrink-0 items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm transition-colors lg:w-full ${
+                    className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
                       isAct
-                        ? 'text-zinc-50'
-                        : 'text-zinc-400 hover:bg-zinc-900/60 hover:text-zinc-200'
+                        ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+                        : 'border-zinc-800 bg-[#111113] text-zinc-400'
                     }`}
                   >
-                    {isAct && (
-                      <motion.span
-                        layoutId="studio-tool-active"
-                        transition={{ type: 'spring', stiffness: 360, damping: 32 }}
-                        className="absolute inset-0 rounded-xl border border-emerald-500/30 bg-emerald-500/10"
-                      />
-                    )}
-                    <Icon
-                      size={18}
-                      weight="regular"
-                      className={`relative z-10 shrink-0 ${isAct ? 'text-emerald-400' : 'text-zinc-500'}`}
-                    />
-                    <span className="relative z-10 font-medium whitespace-nowrap">
-                      {lang === 'en' ? tool.labelEn : tool.labelTe}
-                    </span>
+                    <Icon size={14} />
+                    <span>{lang === 'en' ? tool.labelEn : tool.labelTe}</span>
                   </button>
                 );
               })}
             </nav>
 
+            {/* Desktop grouped rail */}
+            <nav className="hidden space-y-5 lg:block" aria-label="Web Studio Tools">
+              {groups.map((grp) => (
+                <div key={grp.id}>
+                  <p className="mb-1.5 px-3 font-mono text-[10px] uppercase tracking-[0.16em] text-zinc-500">
+                    {lang === 'en' ? grp.en : grp.te}
+                  </p>
+                  <div className="space-y-0.5">
+                    {TOOLS.filter((t) => t.group === grp.id).map((tool) => {
+                      const Icon = tool.icon;
+                      const isAct = tool.id === activeId;
+                      return (
+                        <button
+                          key={tool.id}
+                          type="button"
+                          onClick={() => setActiveId(tool.id)}
+                          className={`relative flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] transition-colors ${
+                            isAct
+                              ? 'text-zinc-50'
+                              : 'text-zinc-400 hover:bg-zinc-900/60 hover:text-zinc-200'
+                          }`}
+                        >
+                          {isAct && (
+                            <motion.span
+                              layoutId="studio-tool-active"
+                              transition={{ type: 'spring', stiffness: 360, damping: 32 }}
+                              className="absolute inset-0 rounded-xl border border-emerald-500/30 bg-emerald-500/10"
+                            />
+                          )}
+                          <Icon
+                            size={16}
+                            weight="regular"
+                            className={`relative z-10 shrink-0 ${isAct ? 'text-emerald-400' : 'text-zinc-500'}`}
+                          />
+                          <span className="relative z-10 font-medium">
+                            {lang === 'en' ? tool.labelEn : tool.labelTe}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </nav>
+
             <div className="mt-6 hidden rounded-2xl border border-zinc-800/80 bg-[#111113] p-4 lg:block">
               <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
-                {lang === 'en' ? 'Want offline AI?' : 'ఆఫ్‌లైన్ AI కావాలా?'}
+                {lang === 'en' ? 'Need full offline AI?' : 'ఆఫ్‌లైన్ AI కావాలా?'}
               </p>
               <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">
                 {lang === 'en'
@@ -229,12 +382,11 @@ export default function WebStudio({ lang, setLang, onExit }: WebStudioProps) {
                 className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-emerald-400 hover:text-emerald-300"
               >
                 <DownloadSimple size={13} />
-                <span>{lang === 'en' ? 'Download arm64 APK (19.98 MB)' : 'APK డౌన్‌లోడ్ (19.98 MB)'}</span>
+                <span>{lang === 'en' ? 'arm64 APK (19.98 MB)' : 'APK (19.98 MB)'}</span>
               </a>
             </div>
           </aside>
 
-          {/* Active Tool Workspace */}
           <div className="lg:col-span-9">
             <div className="mb-6 border-b border-zinc-800/80 pb-5">
               <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-emerald-400">
@@ -256,11 +408,18 @@ export default function WebStudio({ lang, setLang, onExit }: WebStudioProps) {
                 exit={{ opacity: 0, y: -6 }}
                 transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
               >
+                {activeId === 'compress' && <PdfCompressTool lang={lang} />}
                 {activeId === 'image' && <ImageTool lang={lang} />}
                 {activeId === 'passport' && <PassportTool lang={lang} />}
+                {activeId === 'idcard' && <IdCardTool lang={lang} />}
+                {activeId === 'exampack' && <ExamPackTool lang={lang} />}
+                {activeId === 'redact' && <RedactTool lang={lang} />}
+                {activeId === 'signature' && <SignatureTool lang={lang} />}
                 {activeId === 'pdf-org' && <PdfOrganizeTool lang={lang} />}
                 {activeId === 'img-pdf' && <ImagesToPdfTool lang={lang} />}
                 {activeId === 'pdf-mark' && <PdfMarkupTool lang={lang} />}
+                {activeId === 'metadata' && <MetadataTool lang={lang} />}
+                {activeId === 'qr' && <QrTool lang={lang} />}
                 {activeId === 'whatsapp' && <WhatsAppTool lang={lang} />}
               </motion.div>
             </AnimatePresence>
